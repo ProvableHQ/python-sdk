@@ -280,13 +280,13 @@ class BoundCall(PreparedCall):
 
         A devnode or custom node runs its own activation schedule, so its
         height must not be mapped through the SDK's table; ``None`` for those
-        (see :func:`inclusion_height`), and ``None`` when the node cannot
-        answer.
+        (see :func:`inclusion_height`).
+
+        A failed height read raises.  Falling back to ``None`` would price
+        and prove under the newest scheduled version, which a real network
+        does not enforce until its activation height.
         """
-        try:
-            head = int(self._client.network.get_latest_height())
-        except Exception:  # noqa: BLE001 - estimate still possible without it
-            return None
+        head = int(self._client.network.get_latest_height())
         return inclusion_height(self._client._provider.url, head)
 
     def _authorize_fee(
