@@ -35,7 +35,7 @@ real funds. Review a quote before submitting a new transfer.
 | [bridge_usdc_private_recipient.py](bridge_usdc_private_recipient.py) | Hide the Aleo recipient in the deposit, then claim private USDCx with a nonce the bridge derives and keeps, or one you supply. |
 | [bridge_wbtc_to_ethereum.py](bridge_wbtc_to_ethereum.py) | Return public Aleo WBTC to Ethereum. |
 | [bridge_sol_to_solana.py](bridge_sol_to_solana.py) | Return public Aleo SOL as native SOL on Solana. |
-| [bridge_arc22_hyperlane.py](bridge_arc22_hyperlane.py) | Move BAT, USDG, or ZEC between Aleo and Ethereum or Solana, in either direction. |
+| [bridge_arc22_hyperlane.py](bridge_arc22_hyperlane.py) | Move BAT, USDG, ZEC, jitoSOL, or NVDAx between Aleo and Ethereum or Solana, in either direction. |
 | [privy_wallets.py](privy_wallets.py) | Send ETH or SOL to Aleo from an existing Privy server wallet that signs remotely. |
 | [dynamic_wallets.py](dynamic_wallets.py) | Send ETH or SOL to Aleo from an existing Dynamic server wallet that signs remotely. |
 | [bridge_usdcx_to_ethereum.py](bridge_usdcx_to_ethereum.py) | Redeem public Aleo USDCx for USDC on Ethereum. |
@@ -151,7 +151,7 @@ serve mainnet for these examples. Keys are read only by actions that need them.
 
 Return assets to Ethereum or Solana to use them in applications on those chains.
 Each outbound tutorial spends a **public Aleo balance** and needs Aleo credits
-for fees. Hyperlane carries WBTC, SOL, BAT, USDG, and ZEC; private balances must be
+for fees. Hyperlane carries WBTC, SOL, BAT, USDG, ZEC, jitoSOL, and NVDAx; private balances must be
 unshielded before using these examples. xReserve redeems USDCx for USDC and deducts a
 withdrawal fee from the amount received. Its quoted fee is an estimate.
 
@@ -182,9 +182,10 @@ in the tutorial to prove on the application's machine instead. After submission,
 retain the journal and use `recover_from_journal.py --action wait` if monitoring
 times out. A timeout is not a reason to burn or send the source assets again.
 
-## Bridge BAT, USDG, or ZEC
+## Bridge BAT, USDG, ZEC, jitoSOL, or NVDAx
 
-`bridge_arc22_hyperlane.py` covers the ten directed BAT, USDG, and ZEC routes.
+`bridge_arc22_hyperlane.py` covers the fourteen directed BAT, USDG, ZEC, jitoSOL,
+and NVDAx routes.
 Pick one with `--route`; a quote needs only public addresses:
 
 | Asset | Route ids |
@@ -194,6 +195,8 @@ Pick one with `--route`; a quote needs only public addresses:
 | USDG | `hyperlane:ethereum/usdg->aleo/usdg`, `hyperlane:aleo/usdg->ethereum/usdg` |
 | USDG | `hyperlane:solana/usdg->aleo/usdg`, `hyperlane:aleo/usdg->solana/usdg` |
 | ZEC | `hyperlane:solana/zec->aleo/zec`, `hyperlane:aleo/zec->solana/zec` |
+| jitoSOL | `hyperlane:solana/jitosol->aleo/jitosol`, `hyperlane:aleo/jitosol->solana/jitosol` |
+| NVDAx | `hyperlane:solana/nvdax->aleo/nvdax`, `hyperlane:aleo/nvdax->solana/nvdax` |
 
 ```sh
 python examples/bridge_arc22_hyperlane.py \
@@ -203,13 +206,15 @@ python examples/bridge_arc22_hyperlane.py \
 
 `0.0001` is representable on both ends of every route. BAT has 18 decimals on
 Ethereum and Aleo but 8 on Solana, so amounts on a Solana route must fit 8
-decimals. On a Solana source the quoted SOL fees exclude the token amount, which
+decimals. jitoSOL has 9 decimals and NVDAx has 8 on both chains; NVDAx amounts
+are raw mint units, without the multiplier Solana wallets use for display. On a
+Solana source the quoted SOL fees exclude the token amount, which
 leaves the sender's token account instead; the sender needs both.
 
 To submit, set the source chain's key (`EVM_PRIVATE_KEY`, `SOLANA_PRIVATE_KEY`,
 or `ALEO_PRIVATE_KEY`) and add `--execute`; the signer supplies the sender. An
 Aleo source spends a public balance: unshield private records first. Delivery
-lands as a public balance; `shield_assets.py` moves BAT, USDG, and ZEC into
+lands as a public balance; `shield_assets.py` moves these assets into
 private records afterwards. Aleo-to-Ethereum and Aleo-to-Solana delivery is
 confirmed by the recipient's balance rising, so keep the recipient idle while
 monitoring.

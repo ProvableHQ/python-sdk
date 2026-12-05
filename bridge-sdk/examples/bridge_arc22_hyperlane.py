@@ -1,6 +1,6 @@
-"""Bridge BAT, USDG, or ZEC between Aleo and Ethereum or Solana over Hyperlane.
+"""Bridge BAT, USDG, ZEC, jitoSOL, or NVDAx between Aleo and Ethereum or Solana over Hyperlane.
 
-Pick one of the ten directed routes with --route. A quote needs only public
+Pick one of the fourteen directed routes with --route. A quote needs only public
 addresses. Execution spends a public balance on the source chain: unshield
 private Aleo records first, and hold SOL or ETH for the fees of a Solana or
 Ethereum source. Delivery arrives as a public balance on the destination.
@@ -22,6 +22,8 @@ ROUTES = (
     "hyperlane:solana/bat->aleo/bat", "hyperlane:aleo/bat->solana/bat",
     "hyperlane:solana/usdg->aleo/usdg", "hyperlane:aleo/usdg->solana/usdg",
     "hyperlane:solana/zec->aleo/zec", "hyperlane:aleo/zec->solana/zec",
+    "hyperlane:solana/jitosol->aleo/jitosol", "hyperlane:aleo/jitosol->solana/jitosol",
+    "hyperlane:solana/nvdax->aleo/nvdax", "hyperlane:aleo/nvdax->solana/nvdax",
 )
 SOURCE_KEYS = {"aleo": "ALEO_PRIVATE_KEY", "ethereum": "EVM_PRIVATE_KEY", "solana": "SOLANA_PRIVATE_KEY"}
 

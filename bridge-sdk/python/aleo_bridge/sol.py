@@ -612,7 +612,7 @@ def _poll_for_confirmation(client: Any, signature: str, blockhash: str, timeout_
 
 class SolModule:
     """``bridge.sol`` — Solana-origin transfers to Aleo over the Hyperlane warp routes (spec §6):
-    native SOL and the SPL-collateral tokens (BAT, USDG, ZEC).
+    native SOL and the SPL-collateral tokens (BAT, USDG, ZEC, jitoSOL, NVDAx).
 
     Reads (``balance``, ``quote_transfer_remote``, ``source_status``) work on a read-only
     connection; ``transfer_remote(...).send()`` needs a signer. Route metadata is re-validated
@@ -852,7 +852,7 @@ class SolModule:
     def transfer_remote(self, recipient: str | None = None, *, amount: str | None = None,
                         amount_atomic: int | None = None, plan: Plan | None = None,
                         asset: Any = None) -> SolCall[DispatchReceipt]:
-        """Send SOL or an SPL-collateral token (BAT, USDG, ZEC) to an Aleo address over its Hyperlane warp
+        """Send SOL or an SPL-collateral token (BAT, USDG, ZEC, jitoSOL, NVDAx) to an Aleo address over its Hyperlane warp
         route (spec §6). ``asset`` defaults to ``"solana/sol"``.
 
         Returns a :class:`SolCall`: ``build()`` previews the partially signed transaction,

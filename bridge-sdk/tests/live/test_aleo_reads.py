@@ -17,7 +17,8 @@ MESSAGE_ID = "0xc7c2c763ef846ff1583d9222d8ecbfc56da2e0cdcc9a63bc4bde51467644794d
 # (veil PR #169), so a bare asset would be ambiguous for them.
 ALEO_ORIGIN = ["hyperlane:aleo/eth->ethereum/eth", "hyperlane:aleo/wbtc->ethereum/wbtc", "hyperlane:aleo/usdt->ethereum/usdt",
                "hyperlane:aleo/sol->solana/sol", "hyperlane:aleo/bat->ethereum/bat", "hyperlane:aleo/usdg->ethereum/usdg",
-               "hyperlane:aleo/bat->solana/bat", "hyperlane:aleo/usdg->solana/usdg", "hyperlane:aleo/zec->solana/zec"]
+               "hyperlane:aleo/bat->solana/bat", "hyperlane:aleo/usdg->solana/usdg", "hyperlane:aleo/zec->solana/zec",
+               "hyperlane:aleo/jitosol->solana/jitosol", "hyperlane:aleo/nvdax->solana/nvdax"]
 
 
 def _route(live_bridge, route_id: str):

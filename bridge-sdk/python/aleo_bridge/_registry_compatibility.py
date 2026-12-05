@@ -23,7 +23,8 @@ if TYPE_CHECKING:
 LEGACY_VERSION = "2026-08-31.solana-deposits.1"
 PREVIOUS_VERSION = "2026-09-28.cctp-arc.1"
 PRE_VERULINK_VERSION = "2026-09-30.hyperlane-bat-usdg-zec.1"
-CURRENT_VERSION = "2026-11-04.verulink-bsc.1"
+PRE_JITOSOL_NVDAX_VERSION = "2026-11-04.verulink-bsc.1"
+CURRENT_VERSION = "2026-12-04.hyperlane-nvdax.1"
 
 
 def route_fingerprint(registry: Registry, route_id: str) -> str:
@@ -172,8 +173,17 @@ PRE_VERULINK_ROUTE_HASHES: dict[str, str] = {
     "cctp:arc/usdc->arbitrum/usdc": "4df2493eeeae9ced9b5089c8f0cbe4d25555ec5c2b19b7f645acf1bc655d228c"
 }
 
+# Captured from Python SDK ef39ff7 before adding jitoSOL and NVDAx: the unchanged pre-Verulink
+# deployments plus the two Verulink directions. Old plans cannot name the four new routes.
+PRE_JITOSOL_NVDAX_ROUTE_HASHES: dict[str, str] = {
+    **PRE_VERULINK_ROUTE_HASHES,
+    "verulink:aleo/aleo->bsc/aleo": "800ceb725c87399d12b222ce90c6b49b9eb68bf61993a4ecce7834d272fdda64",
+    "verulink:bsc/aleo->aleo/aleo": "ed2bf33e47bd386285e4beb59530ada0be0aebc0799d7fa1668b1a8c3c819efd",
+}
+
 #: Every reviewed prior snapshot a newer registry still accepts unchanged routes from.
 KNOWN_ROUTE_HASHES: dict[str, dict[str, str]] = {
+    PRE_JITOSOL_NVDAX_VERSION: PRE_JITOSOL_NVDAX_ROUTE_HASHES,
     PRE_VERULINK_VERSION: PRE_VERULINK_ROUTE_HASHES,
     LEGACY_VERSION: LEGACY_ROUTE_HASHES,
     PREVIOUS_VERSION: PREVIOUS_ROUTE_HASHES,

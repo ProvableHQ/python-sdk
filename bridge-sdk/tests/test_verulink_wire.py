@@ -72,7 +72,8 @@ def test_old_registry_checkpoints_keep_only_preexisting_routes():
     from aleo_bridge import DEFAULT_REGISTRY
     from aleo_bridge._registry_compatibility import is_registry_version_compatible
     for route in DEFAULT_REGISTRY.routes():
-        assert is_registry_version_compatible(DEFAULT_REGISTRY, "2026-09-30.hyperlane-bat-usdg-zec.1", route.id) is (route.protocol != "verulink")
+        added_later = route.protocol == "verulink" or "jitosol" in route.id or "nvdax" in route.id
+        assert is_registry_version_compatible(DEFAULT_REGISTRY, "2026-09-30.hyperlane-bat-usdg-zec.1", route.id) is not added_later
 
 
 @pytest.mark.parametrize("outbound", [True, False])

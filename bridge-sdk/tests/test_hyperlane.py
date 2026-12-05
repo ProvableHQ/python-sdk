@@ -26,6 +26,9 @@ ROUTES = [  # veil test/actions/aleoHyperlane.test.ts ROUTES (active four); amou
     ("aleo/bat", "hyperlane:aleo/bat->solana/bat", "hyp_warp_token_bat_v2.aleo", SOL_SYSTEM, 10**10),
     ("aleo/usdg", "hyperlane:aleo/usdg->solana/usdg", "hyp_warp_token_usdg_v2.aleo", SOL_SYSTEM, 10**6),
     ("aleo/zec", "hyperlane:aleo/zec->solana/zec", "hyp_warp_token_zec_v2.aleo", SOL_SYSTEM, 10**8),
+    # veil PR #231: jitoSOL / NVDAx
+    ("aleo/jitosol", "hyperlane:aleo/jitosol->solana/jitosol", "hyp_warp_token_jitosol_v2.aleo", SOL_SYSTEM, 10**9),
+    ("aleo/nvdax", "hyperlane:aleo/nvdax->solana/nvdax", "hyp_warp_token_nvdax_v2.aleo", SOL_SYSTEM, 10**8),
 ]
 
 
@@ -37,13 +40,13 @@ def _inputs(bridge, route_id, recipient, amount, gas=8174147):
         decimals=(route.metadata["aleoLocalDecimals"], route.metadata["aleoRemoteDecimals"]))
 
 
-# veil PR #193: the reviewed on-chain app_metadata of each BAT / USDG / ZEC warp program after the
-# 2026-10-02 owner rotation. transfer_remote's first input must equal it or the finalize rejects.
+# veil PR #193 and #231: the reviewed on-chain app_metadata of each BAT / USDG / ZEC warp program after the
+# 2026-10-02 owner rotation, and of jitoSOL (NVDAx is checked against its own snapshot in test_jitosol_nvdax.py). transfer_remote's first input must equal it or the finalize rejects.
 WARP_APP_METADATA = json.loads((Path(__file__).parent / "fixtures" / "warp-route-app-metadata.json").read_text())
 
 
-@pytest.mark.parametrize("asset,route_id,program,recipient,amount", ROUTES[4:])
-def test_bat_usdg_zec_app_metadata_matches_reviewed_chain_state(bridge, asset, route_id, program, recipient, amount):
+@pytest.mark.parametrize("asset,route_id,program,recipient,amount", ROUTES[4:10])
+def test_bat_usdg_zec_jitosol_app_metadata_matches_reviewed_chain_state(bridge, asset, route_id, program, recipient, amount):
     inputs = _inputs(bridge, route_id, recipient, amount, gas=1)
     assert "".join(inputs[0].split()) == "".join(WARP_APP_METADATA[program]["metadata"].split())
 

@@ -190,10 +190,12 @@ ARC22_ROUTES = (
     'hyperlane:solana/bat->aleo/bat', 'hyperlane:aleo/bat->solana/bat',
     'hyperlane:solana/usdg->aleo/usdg', 'hyperlane:aleo/usdg->solana/usdg',
     'hyperlane:solana/zec->aleo/zec', 'hyperlane:aleo/zec->solana/zec',
+    'hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane:aleo/jitosol->solana/jitosol',
+    'hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane:aleo/nvdax->solana/nvdax',
 )
 
 
-def test_arc22_routes_are_the_ten_active_bat_usdg_zec_directions():
+def test_arc22_routes_are_the_fourteen_active_arc22_directions():
     from aleo_bridge.registry import DEFAULT_REGISTRY
     module = importlib.import_module('bridge_arc22_hyperlane')
     assert module.ROUTES == ARC22_ROUTES

@@ -65,14 +65,14 @@ class HyperlaneModule:
         if resolved.chain_id != self._bridge.aleo_chain().id:
             raise UnsupportedRouteError(
                 f"{resolved.id} is not an Aleo asset on {self._bridge.environment}; Aleo-origin Hyperlane transfers "
-                "start from an Aleo warp asset such as aleo/eth, aleo/wbtc, aleo/usdt, aleo/sol, aleo/bat, aleo/usdg "
-                "or aleo/zec (use bridge.eth / bridge.sol for other origins)")
+                "start from an Aleo warp asset such as aleo/eth, aleo/wbtc, aleo/usdt, aleo/sol, aleo/bat, aleo/usdg, "
+                "aleo/zec, aleo/jitosol or aleo/nvdax (use bridge.eth / bridge.sol for other origins)")
         return resolved
 
     def _route_for(self, asset_or_route: Any) -> Route:
         """The executable Aleo-origin route behind an asset ref, a ``Route``, or a route id
         (``"hyperlane:aleo/bat->solana/bat"``). An asset with ONE active withdrawal (ETH, WBTC, USDT,
-        SOL, ZEC) resolves by asset alone; BAT and USDG leave Aleo towards both Ethereum and Solana,
+        SOL, ZEC, jitoSOL, NVDAx) resolves by asset alone; BAT and USDG leave Aleo towards both Ethereum and Solana,
         so they must be named by route (or its id)."""
         if isinstance(asset_or_route, str) and ":" in asset_or_route:
             asset_or_route = self._bridge.registry.route(asset_or_route)

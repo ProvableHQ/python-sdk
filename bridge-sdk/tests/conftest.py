@@ -265,6 +265,7 @@ def default_mappings() -> dict:
         "arc20_eth.aleo": {"balances": {}, "pause__": {}},
         "arc20_usdt.aleo": {"pause__": {}}, "arc20_sol.aleo": {"pause__": {}},
         "shield_arc22_bat.aleo": {"pause__": {}}, "shield_arc22_usdg.aleo": {"pause__": {}}, "shield_arc22_zec.aleo": {"pause__": {}},
+        "shield_arc22_jitosol.aleo": {"pause__": {}}, "shield_arc22_nvdax.aleo": {"pause__": {}},
         # every pause switch open, every far router enrolled (mainnet conventions as of 2026-10-30)
         "hyp_warp_token_eth_v2.aleo": _warp("pause", ETH_DOMAIN),
         "hyp_warp_token_wbtc_v2.aleo": _warp("pause", ETH_DOMAIN),
@@ -273,6 +274,8 @@ def default_mappings() -> dict:
         "hyp_warp_token_bat_v2.aleo": _warp("pause__", ETH_DOMAIN, SOL_DOMAIN),
         "hyp_warp_token_usdg_v2.aleo": _warp("pause__", ETH_DOMAIN, SOL_DOMAIN),
         "hyp_warp_token_zec_v2.aleo": _warp("pause__", SOL_DOMAIN),
+        "hyp_warp_token_jitosol_v2.aleo": _warp("pause__", SOL_DOMAIN),
+        "hyp_warp_token_nvdax_v2.aleo": _warp("pause__", SOL_DOMAIN),
         # testnet xReserve programs declare the same conventions
         "test_usdcx_bridge_v2.aleo": {"paused": {}}, "test_usdcx_stablecoin.aleo": {"pause": {}},
     }
