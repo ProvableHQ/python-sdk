@@ -143,7 +143,8 @@ def test_read_tools():
     assert any(r["availability"] == "metadata-required" for r in all_routes)
     outbound = dispatch_tool(b, "bridge_list_routes", {"source_chain": "solana", "destination_chain": "aleo"})
     assert [r["id"] for r in outbound] == ["hyperlane:solana/sol->aleo/sol", "hyperlane:solana/bat->aleo/bat", "hyperlane:solana/usdg->aleo/usdg",
-         "hyperlane:solana/zec->aleo/zec", "hyperlane:solana/aleo->aleo/aleo"]
+         "hyperlane:solana/zec->aleo/zec", "hyperlane:solana/jitosol->aleo/jitosol", "hyperlane:solana/nvdax->aleo/nvdax",
+         "hyperlane:solana/aleo->aleo/aleo"]
     q = dispatch_tool(b, "bridge_quote", {**QUOTE_ARGS, "mint_mode": "private", "secret_nonce": NONCE})
     assert q["kind"] == "evm-xreserve" and q["plan"]["route_id"] == "xreserve:ethereum/usdc->aleo/usdcx"
     assert q["plan"]["amount"] == "2" and q["hook_data"].startswith("0x")
@@ -567,7 +568,7 @@ def test_existing_tool_schemas_preserve_snapshot_with_additive_protocol_choices(
     snap["bridge_list_routes"]["input_schema"]["properties"]["bridge_protocol"]["enum"].extend(["cctp", "verulink"])
     snap["bridge_list_routes"]["description"] = (
         "Supported directions and their protocol (xreserve = USDC<->USDCx; "
-        "hyperlane = ETH/WBTC/USDT/SOL/BAT/USDG/ZEC; cctp = native USDC; "
+        "hyperlane = ETH/WBTC/USDT/SOL/BAT/USDG/ZEC/jitoSOL/NVDAx; cctp = native USDC; "
         "verulink = public ALEO between Aleo and BSC with a destination claim). "
         "Active routes move funds; metadata-required ones are listed but refused by quote/execute.")
     now = {t["name"]: t for t in bridge_tools()}

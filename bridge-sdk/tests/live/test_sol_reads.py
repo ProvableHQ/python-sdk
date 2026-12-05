@@ -88,7 +88,8 @@ def test_live_leg_11_quote_for_a_pinned_sender(bridge, record_property):
 from tests.fakes.sealevel_fixtures import SPL_TRANSFER  # noqa: E402
 
 SPL_SENDER = SPL_TRANSFER["senderAddress"]
-SPL_ROUTES = ["hyperlane:solana/bat->aleo/bat", "hyperlane:solana/usdg->aleo/usdg", "hyperlane:solana/zec->aleo/zec"]
+SPL_ROUTES = ["hyperlane:solana/bat->aleo/bat", "hyperlane:solana/usdg->aleo/usdg", "hyperlane:solana/zec->aleo/zec",
+              "hyperlane:solana/jitosol->aleo/jitosol", "hyperlane:solana/nvdax->aleo/nvdax"]    # jitoSOL / NVDAx: veil PR #231
 
 
 @pytest.mark.parametrize("route_id", SPL_ROUTES)

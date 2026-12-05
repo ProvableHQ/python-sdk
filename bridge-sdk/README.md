@@ -2,7 +2,7 @@
 
 Bring assets from Ethereum or Solana to Aleo for payments and applications,
 or withdraw them back to their source chain. Hyperlane carries ETH, WBTC,
-USDT, SOL, BAT, USDG, and ZEC; Circle xReserve connects Ethereum USDC with Aleo USDCx.
+USDT, SOL, BAT, USDG, ZEC, jitoSOL, and NVDAx; Circle xReserve connects Ethereum USDC with Aleo USDCx.
 Verulink connects public native ALEO with wrapped ALEO on BSC.
 
 Review the cost before sending, monitor whether the recipient received the
@@ -57,6 +57,7 @@ Choose the source chain and asset first, then find the corresponding destination
 | Aleo | BAT | Ethereum | BAT | Hyperlane |
 | Aleo | USDG | Ethereum | USDG | Hyperlane |
 | Aleo | BAT, USDG, or ZEC | Solana | BAT, USDG, or ZEC | Hyperlane |
+| Aleo | jitoSOL or NVDAx | Solana | jitoSOL or NVDAx | Hyperlane |
 | Aleo | USDCx | Ethereum | USDC | Circle xReserve |
 | Aleo | ALEO | BSC | Wrapped ALEO | Verulink |
 | BSC | Wrapped ALEO | Aleo | ALEO | Verulink |
@@ -68,6 +69,7 @@ Choose the source chain and asset first, then find the corresponding destination
 | Ethereum | USDC | Aleo | USDCx | Circle xReserve |
 | Solana | SOL | Aleo | SOL | Hyperlane |
 | Solana | BAT, USDG, or ZEC | Aleo | BAT, USDG, or ZEC | Hyperlane |
+| Solana | jitoSOL or NVDAx | Aleo | jitoSOL or NVDAx | Hyperlane |
 
 BAT, USDG, and ZEC use SPL-collateral warp routes on Solana: BAT and ZEC are
 classic SPL Token mints, USDG is Token-2022. The SDK builds both directions and
@@ -75,6 +77,13 @@ tracks Aleo-to-Solana delivery through the recipient's associated token account.
 BAT has 18 decimals on Ethereum and Aleo but 8 on Solana, so amounts on a Solana
 route must fit 8 decimals. On Aleo these three are ARC-22 tokens with their own
 shield programs, so `shield` and `unshield` work for them like USDCx.
+
+jitoSOL and NVDAx move between Solana and Aleo the same way. jitoSOL has 9
+decimals on both chains and is a classic SPL Token mint; NVDAx has 8 decimals on
+both chains and is a Token-2022 mint. NVDAx amounts are raw mint units: the SDK
+does not apply the multiplier Solana wallets use to display the token. Both are
+ARC-22 tokens on Aleo, so `shield` and `unshield` work for them too. A transfer
+is refused while either chain has the token or its route paused.
 
 ## Public ALEO on BSC
 
@@ -793,7 +802,7 @@ Estimated costs and received amounts can change before the transfer completes.
   override is in microcredits: 1,000,000 microcredits equal one credit.
 - Solana transfers need SOL for transaction fees, relay costs, and creation of
   Hyperlane message accounts, in addition to the amount being transferred. For
-  BAT, USDG, and ZEC the amount leaves the sender's token account and the
+  BAT, USDG, ZEC, jitoSOL, and NVDAx the amount leaves the sender's token account and the
   quote's `total_lamports` covers the SOL fees only; the sender needs both.
 - xReserve withdrawal quotes use the registry's configured fee of 2 USDCx and
   mark it as estimated. The burn must exceed that amount. The actual delivery

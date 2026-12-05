@@ -1,0 +1,80 @@
+{
+  "reviewedAt": "2026-12-03",
+  "aleo": {
+    "programSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_jitosol_v2.aleo",
+    "programEdition": 0,
+    "programSha256": "3dba18f98dd47b90ef6da018ec84e335a51f6d75dee61d15e248c8e24498ef2a",
+    "tokenProgramSha256": "6b07e38928bc728d7c2638622dd5c27ba4fdf9ca61a96644f5aedba5b6bcbc62",
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 5164705329748376016855377778341281224580418758819550543636912245638719685739field,\n  local_decimals: 9u8,\n  remote_decimals: 9u8\n}",
+    "remoteRouter": "{\n  domain: 1399811149u32,\n  recipient: [\n    10u8,\n    20u8,\n    176u8,\n    200u8,\n    193u8,\n    162u8,\n    31u8,\n    55u8,\n    17u8,\n    33u8,\n    148u8,\n    71u8,\n    30u8,\n    203u8,\n    222u8,\n    65u8,\n    249u8,\n    215u8,\n    237u8,\n    129u8,\n    239u8,\n    195u8,\n    109u8,\n    187u8,\n    15u8,\n    250u8,\n    12u8,\n    247u8,\n    15u8,\n    113u8,\n    247u8,\n    204u8\n  ],\n  gas: 300000u128\n}",
+    "mailbox": "{\n  local_domain: 1634493807u32,\n  nonce: 2481u32,\n  process_count: 2433u32,\n  default_ism: aleo1yvf5kcsdgnescqq2lar83mms79yh3ugvc3y0mdnlgvx4lyh5zugqr9hptk,\n  default_hook: aleo194tz0jmyq8rd9htvnqppqw4jqerk2p2zd8plzn3sxl06wcgsm5pq9fka74,\n  required_hook: aleo1yxevh9qgxehej46j7vueplwjcpfdfml2dje3ey4ukzknx7wzasgqnxgq82,\n  dispatch_proxy: aleo1sge9kmjzs3d8fqrscy4hwn7vf9vw4jcxe877lv0m2w8hay78lsxsqg975s,\n  mailbox_owner: aleo1ypf8xgvz560ukw25hufj3d77gx69pdcy70nssdfdxd97j80d7cqs98d7x8\n}",
+    "freezelistRoot": "3642222252059314292809609689035560016959342421640560347114299934615987159853field"
+  },
+  "solana": {
+    "rpcUrl": "https://api.mainnet-beta.solana.com",
+    "commitment": "finalized",
+    "slot": 477073639,
+    "gasSlot": 477073825,
+    "accounts": {
+      "2Bwri3FCjx5wY9bqsGHXyfxRWo7NiByyyhsefjNGXTbf": {
+        "data": [
+          "AfzCNlAM8QxAnfVmsUFbmWeckoUHK/hW/jEbPMG7lGJ5pY435TB0YOrLes9JDLCYAivcbLYkKuwc9V8C5nzE1JEI/wkJAbNBGXy5IeNzKEzRozJvVbxpapANX2KI2ELLnMQJmphUAAGe7IpE4dCXOqBVjVfv38itLCrdcznl6pJFtAKB6bScRQGQ508C725EsLr5s1vwyOMe+xqezJJdKbLverxaY6pTdgEAAABvZWxhYOoAAAAAAAABAAAAb2VsYWtEmesphzjffHCxMOLthBcg+siJ4oIL5fcsg8GfHmsLBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKn80UHpgyyvEK2RdJXKDycbWyk81HAn6nNwB+1A6zmgvdIHaA9ID5XZajgBclDrRWupUVRI7B75Ft5TyGyt2lSg/P8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 2453640,
+        "owner": "gMNoFLzCT5qAyURkcuKrtjqs4ptZvc88PqFiC9Ws9kF",
+        "rentEpoch": 18446744073709551615,
+        "space": 355
+      },
+      "F8sAgKcK5zR4UBhaC4XZv1BAyZJGmsB23FwwgZJ4YyaX": {
+        "data": [
+          "/NFB6YMsrxCtkXSVyg8nG1spPNRwJ+pzcAftQOs5oL3SB2gPSA+V2Wo4AXJQ60VrqVFUSOwe+RbeU8hsrdpUoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 1488440,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "rentEpoch": 18446744073709551615,
+        "space": 165
+      },
+      "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+        "data": [
+          "AQAAAFTlniTAUaihSnsel5fw4Szfp0kCFmUxlaalEqbxZmArbBB/yQM4GwAJAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 3889345014,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "rentEpoch": 18446744073709551615,
+        "space": 82
+      }
+    },
+    "overheadIgp": {
+      "address": "AkeHBbE5JkwVppujCQQ6WuxsVsJtruBAjUo6fDCFp6fF",
+      "data": [
+        "AU9WUkhESUdQ/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYexQI6tUiqLpNeDGtJzI0pBygIJxeztkEnRaP31PGDz/yEnbAnFtzKD/CkQ7bqe47IrOg0wzOb+i4cwxWTAMUYpAAAAAQAAADyKAgAAAAAACgAAADyKAgAAAAAAOAAAADyKAgAAAAAAggAAADyKAgAAAAAAiQAAADyKAgAAAAAAjwAAADyKAgAAAAAArQAAADyKAgAAAAAAcQEAADyKAgAAAAAA4AEAADyKAgAAAAAAxAMAADyKAgAAAAAA5wMAADyKAgAAAAAAtQoAAHgUBQAAAAAAEhAAADyKAgAAAAAAeRAAAFwrCgAAAAAA0hQAAOeLAgAAAAAA8x0AAOeLAgAAAAAABSEAADyKAgAAAAAAESYAADyKAgAAAAAAE2MAADyKAgAAAAAAc4EAADyKAgAAAAAAi4YAADyKAgAAAAAAsZcAADyKAgAAAAAA46EAADyKAgAAAAAA5KEAADyKAgAAAAAAsaQAADyKAgAAAAAAaqgAADyKAgAAAAAALssAADyKAgAAAAAA8d4AADyKAgAAAAAACOcAADyKAgAAAAAAPYYBADyKAgAAAAAAK1wJADyKAgAAAAAA0mcLADyKAgAAAAAAHoRlFYCkvwcAAAAAe4E6HsAnCQAAAAAAMs+jHoCkvwcAAAAA3FNmKzyKAgAAAAAARUxFQ8AnCQAAAAAAvZD5U8AnCQAAAAAAXGpkYcAnCQAAAAAAb2VsYYAaBgAAAAAAeGxvc8AnCQAAAAAAeGxvc8AnCQAAAAAA",
+        "base64"
+      ],
+      "executable": false,
+      "lamports": 5171280,
+      "owner": "BhNcatUDC2D5JTyeaqrdSukiVFsEHK7e3hVmKMztwefv",
+      "rentEpoch": 18446744073709551615,
+      "space": 615
+    },
+    "warpProgram": {
+      "address": "gMNoFLzCT5qAyURkcuKrtjqs4ptZvc88PqFiC9Ws9kF",
+      "data": [
+        "AgAAAHri5GnEb4TZ+5YP+jhYsZ1sETtDd7ZWCgiheRV/lrfh",
+        "base64"
+      ],
+      "executable": true,
+      "lamports": 833120,
+      "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "rentEpoch": 18446744073709551615,
+      "space": 36
+    }
+  },
+  "schemaSource": "https://github.com/hyperlane-xyz/hyperlane-monorepo/tree/45c0988962fd0c931fc18221bd21c60f458dd732",
+  "mintSource": "https://github.com/hyperlane-xyz/hyperlane-registry/blob/44533d1c3a80ef5c94c30afd9dac19d054874fea/deployments/warp_routes/jitoSOL/eclipsemainnet-solanamainnet-config.yaml"
+}

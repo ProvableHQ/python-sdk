@@ -1,5 +1,5 @@
 {
-  "_source": "ProvableHQ/veil packages/bridge/test/fixtures/warp-route-app-metadata.json @ afc5601c98dfa28e76a6c619825856f1bdd6e7d9 (PR #193)",
+  "_source": "ProvableHQ/veil packages/bridge/test/fixtures/warp-route-app-metadata.json @ de7892293b5d125e9342085def3571a9d59bc6c1 (PR #193, PR #231)",
   "hyp_warp_token_bat_v2.aleo": {
     "source": "https://edge.provable.com/api/v2/mainnet/program/hyp_warp_token_bat_v2.aleo/mapping/app_metadata/true",
     "reviewedAt": "2026-10-21",
@@ -14,5 +14,10 @@
     "source": "https://edge.provable.com/api/v2/mainnet/program/hyp_warp_token_zec_v2.aleo/mapping/app_metadata/true",
     "reviewedAt": "2026-10-21",
     "metadata": "{\n  token_type: 1u8,\n  token_owner: aleo1yv5gy4l5g82dcu47260t6lpls4xvg29zpg2m06jdwvdtm8m06gzsysx6dy,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 220414605002186903241059728372192608429362177759171998609092499027319866844field,\n  local_decimals: 8u8,\n  remote_decimals: 8u8\n}"
+  },
+  "hyp_warp_token_jitosol_v2.aleo": {
+    "source": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_jitosol_v2.aleo/mapping/app_metadata/true",
+    "reviewedAt": "2026-12-03",
+    "metadata": "{\n  token_type: 1u8,\n  token_owner: aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 5164705329748376016855377778341281224580418758819550543636912245638719685739field,\n  local_decimals: 9u8,\n  remote_decimals: 9u8\n}"
   }
 }

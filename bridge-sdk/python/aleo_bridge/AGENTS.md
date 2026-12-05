@@ -8,7 +8,7 @@ over reviewed Hyperlane, Verulink, Circle xReserve and native-USDC CCTP deployme
 (`pip install aleo-bridge-sdk`, imports as `aleo_bridge`).
 MCP alternative: `python -m aleo_bridge.mcp` exposes the same lifecycle as
 tools; `aleo_bridge.agent.bridge_tools()` gives Claude-shape tool schemas.
-Registry version `2026-11-04.verulink-bsc.1`.
+Registry version `2026-12-04.hyperlane-nvdax.1`.
 CCTP supports Arc ↔ Ethereum/Base/Arbitrum. Pass `cctp={"speed": "fast",
 "forwarding": True, "max_fee": "0.1"}` to quote; execute the returned plan to retain its ceiling.
 Use `Bridge(..., evm={"arc": Ethereum(...), "base": Ethereum(...)})` for route-selected connections.
@@ -429,7 +429,7 @@ amount, and is validated against the live registry. It is mutually exclusive wit
 
 ### `sol.transfer_remote(self, recipient: 'str | None' = None, *, amount: 'str | None' = None, amount_atomic: 'int | None' = None, plan: 'Plan | None' = None, asset: 'Any' = None) -> 'SolCall[DispatchReceipt]'`
 
-Send SOL or an SPL-collateral token (BAT, USDG, ZEC) to an Aleo address over its Hyperlane warp
+Send SOL or an SPL-collateral token (BAT, USDG, ZEC, jitoSOL, NVDAx) to an Aleo address over its Hyperlane warp
 route (spec §6). ``asset`` defaults to ``"solana/sol"``.
 
 Returns a :class:`SolCall`: ``build()`` previews the partially signed transaction,
@@ -484,6 +484,10 @@ tolerated, so re-stating the plan's own amount is harmless). Without a plan, ``r
 | `hyperlane:aleo/usdg->solana/usdg` | hyperlane | mainnet | active |
 | `hyperlane:solana/zec->aleo/zec` | hyperlane | mainnet | active |
 | `hyperlane:aleo/zec->solana/zec` | hyperlane | mainnet | active |
+| `hyperlane:solana/jitosol->aleo/jitosol` | hyperlane | mainnet | active |
+| `hyperlane:aleo/jitosol->solana/jitosol` | hyperlane | mainnet | active |
+| `hyperlane:solana/nvdax->aleo/nvdax` | hyperlane | mainnet | active |
+| `hyperlane:aleo/nvdax->solana/nvdax` | hyperlane | mainnet | active |
 | `hyperlane:aleo/aleo->ethereum/aleo` | hyperlane | mainnet | metadata-required |
 | `hyperlane:ethereum/aleo->aleo/aleo` | hyperlane | mainnet | metadata-required |
 | `hyperlane:aleo/aleo->solana/aleo` | hyperlane | mainnet | metadata-required |

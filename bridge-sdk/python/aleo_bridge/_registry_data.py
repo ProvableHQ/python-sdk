@@ -1,10 +1,11 @@
 """Verbatim port of veil ``packages/bridge/src/registry/default.ts`` (PR #169 head ac7f718 plus the PR #193
 owner rotation at afc5601, registry version 2026-09-30.hyperlane-bat-usdg-zec.1). Plain dicts only —
-``registry.py`` turns them into dataclasses.
+``registry.py`` turns them into dataclasses. jitoSOL and NVDAx come from veil PR #231 at
+de7892293b5d125e9342085def3571a9d59bc6c1 (registry version 2026-12-04.hyperlane-nvdax.1).
 Every key keeps veil's camelCase spelling so the brief and veil tests stay the source of truth."""
 from __future__ import annotations
 
-REGISTRY_VERSION = "2026-11-04.verulink-bsc.1"
+REGISTRY_VERSION = "2026-12-04.hyperlane-nvdax.1"
 
 EVM_ADDRESS = "^0x[0-9a-fA-F]{40}$"
 SOLANA_ADDRESS = "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
@@ -77,6 +78,14 @@ ASSETS = [
      "locator": {"kind": "aleo-program", "value": "hyp_warp_token_zec_v2.aleo",
                  "tokenId": "aleo1m3z3en2msfdk62yje9ty7fqydxeakgx0ec6ze672q86p2yxq0sqqyjr9jd"},
      "addressValidationRegex": ALEO_ADDRESS, "privacy": {"kind": "arc22", "program": "shield_arc22_zec.aleo"}},
+    {"id": "aleo/jitosol", "key": "jitosol", "chainId": "aleo", "symbol": "jitoSOL", "name": "Hyperlane Jito Staked SOL", "decimals": 9, "kind": "token",
+     "locator": {"kind": "aleo-program", "value": "hyp_warp_token_jitosol_v2.aleo",
+                 "tokenId": "aleo1ddzfn6efsuud7lrskycw9mvyzus04jyfu2pqhe0h9jpur8c7dv9sg8e8dt"},
+     "addressValidationRegex": ALEO_ADDRESS, "privacy": {"kind": "arc22", "program": "shield_arc22_jitosol.aleo"}},
+    {"id": "aleo/nvdax", "key": "nvdax", "chainId": "aleo", "symbol": "NVDAx", "name": "Hyperlane NVIDIA xStock", "decimals": 8, "kind": "token",
+     "locator": {"kind": "aleo-program", "value": "hyp_warp_token_nvdax_v2.aleo",
+                 "tokenId": "aleo1ytv745rchfc3q7w3rk2hmuqkg8n8zautwfgwz4xnamwcryc9dcrqx6e272"},
+     "addressValidationRegex": ALEO_ADDRESS, "privacy": {"kind": "arc22", "program": "shield_arc22_nvdax.aleo"}},
     {"id": "aleo/usad", "key": "usad", "chainId": "aleo", "symbol": "USAD", "name": "USAD", "decimals": 6, "kind": "token",
      "locator": {"kind": "aleo-program", "value": "usad_stablecoin.aleo"}, "addressValidationRegex": ALEO_ADDRESS},
     {"id": "ethereum/usdc", "key": "usdc", "chainId": "ethereum", "symbol": "USDC", "name": "USD Coin", "decimals": 6, "kind": "token",
@@ -103,6 +112,10 @@ ASSETS = [
      "locator": {"kind": "solana-mint", "value": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"}, "addressValidationRegex": SOLANA_ADDRESS},
     {"id": "solana/zec", "key": "zec", "chainId": "solana", "symbol": "ZEC", "name": "Zcash", "decimals": 8, "kind": "token",
      "locator": {"kind": "solana-mint", "value": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS"}, "addressValidationRegex": SOLANA_ADDRESS},
+    {"id": "solana/jitosol", "key": "jitosol", "chainId": "solana", "symbol": "jitoSOL", "name": "Jito Staked SOL", "decimals": 9, "kind": "token",
+     "locator": {"kind": "solana-mint", "value": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn"}, "addressValidationRegex": SOLANA_ADDRESS},
+    {"id": "solana/nvdax", "key": "nvdax", "chainId": "solana", "symbol": "NVDAx", "name": "NVIDIA xStock", "decimals": 8, "kind": "token",
+     "locator": {"kind": "solana-mint", "value": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"}, "addressValidationRegex": SOLANA_ADDRESS},
     {"id": "solana/aleo", "key": "aleo", "chainId": "solana", "symbol": "ALEO", "name": "Hyperlane ALEO", "decimals": 6, "kind": "token",
      "addressValidationRegex": SOLANA_ADDRESS},
     {"id": "base/aleo", "key": "aleo", "chainId": "base", "symbol": "ALEO", "name": "Hyperlane ALEO", "decimals": 6, "kind": "token",
@@ -270,6 +283,70 @@ SOLANA_ZEC_METADATA = {
     "solanaSampleTransferSource": ZEC_SOLANA_SAMPLE_TRANSFER_SOURCE,
 }
 
+# jitoSOL and NVDAx (veil PR #231) are pinned from finalized mainnet accounts, not a Hyperlane registry
+# warp-route entry: tests/fixtures/jitosol-mainnet.json and nvdax-mainnet.json hold the account bytes
+# and Aleo mapping literals. Both pay 460,000 destination gas: the token's 60,000 plus the
+# OverheadIgp's 400,000 for Aleo.
+JITOSOL_PROGRAM_SOURCE = "https://explorer.provable.com/program/hyp_warp_token_jitosol_v2.aleo"
+NVDAX_PROGRAM_SOURCE = "https://explorer.provable.com/program/hyp_warp_token_nvdax_v2.aleo"
+SOLANA_JITOSOL_METADATA = {
+    "routerType": "spl-collateral",
+    "warpProgramAddress": "gMNoFLzCT5qAyURkcuKrtjqs4ptZvc88PqFiC9Ws9kF",
+    "tokenPda": "2Bwri3FCjx5wY9bqsGHXyfxRWo7NiByyyhsefjNGXTbf",
+    "dispatchAuthorityPda": "4vmByP37yvEJCmwje4Gaz1ijyvRHqyC27KDjPDH5Lkhd",
+    "splTokenProgramAddress": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "collateralMintAddress": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+    "escrowPda": "F8sAgKcK5zR4UBhaC4XZv1BAyZJGmsB23FwwgZJ4YyaX",
+    "mailboxProgramAddress": "E588QtVUvresuXq2KoNEwAmoifCzYGpRBdHByN9KQMbi",
+    "mailboxOutboxPda": "BvZpTuYLAR77mPhH4GtvwEWUTs53GQqkgBNuXpCePVNk",
+    "igpProgramAddress": "BhNcatUDC2D5JTyeaqrdSukiVFsEHK7e3hVmKMztwefv",
+    "igpProgramDataPda": "8Cv4PHJ6Cf3xY7dse7wYeZKtuQv9SAN6ujt5w22a2uho",
+    "igpAccount": "JAvHW21tYXE9dtdG83DReqU2b4LUexFuCbtJT5tF8X6M",
+    "igpOverheadAccount": "AkeHBbE5JkwVppujCQQ6WuxsVsJtruBAjUo6fDCFp6fF",
+    "splNoopProgramAddress": "noopb9bkMVfRPU8AsbpTUg8AQkHtKwMYZiFUjNRtMmV",
+    "destinationRouter": "hyp_warp_token_jitosol_v2.aleo/aleo1ddzfn6efsuud7lrskycw9mvyzus04jyfu2pqhe0h9jpur8c7dv9sg8e8dt",
+    "destinationDomain": 1634493807,
+    "destinationGasAmount": "460000",
+    # Corroborates the collateral mint only (the Eclipse-Solana route); the router, its reciprocal
+    # enrollment and the IGP come from the recorded accounts.
+    "registryCommit": "44533d1c3a80ef5c94c30afd9dac19d054874fea",
+    "collateralConfigSource": "https://github.com/hyperlane-xyz/hyperlane-registry/blob/44533d1c3a80ef5c94c30afd9dac19d054874fea/deployments/warp_routes/jitoSOL/eclipsemainnet-solanamainnet-config.yaml",
+    "solanaReviewedAt": "2026-12-03T00:00:00Z",
+    "solanaConfigSource": "https://explorer.solana.com/address/2Bwri3FCjx5wY9bqsGHXyfxRWo7NiByyyhsefjNGXTbf",
+    "solanaSlot": 477073639,
+    "solanaGasSlot": 477073825,
+    "deploymentSnapshotSha256": "347c86285301f690e02fd9e88a2f4b2062997a61afbd7eedae6a9ae693badc45",
+}
+SOLANA_NVDAX_METADATA = {
+    "routerType": "spl-collateral",
+    "warpProgramAddress": "5BcC2tNPyc83HijmS2bosgwNWLXZRnj693FimKm923PL",
+    "tokenPda": "BiwktxG2Q8L2Sq6mrD65XxFWqe7oL4gjtFRsQh74Xjhw",
+    "dispatchAuthorityPda": "8dZootaHfRovvPWtdpyEyBAoU3z4gDUQcZw6n9z2NhUF",
+    "splTokenProgramAddress": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "collateralMintAddress": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+    "escrowPda": "Cxq9X19CfD4R5rt1We14QGgL4RwzcMYoTFni4iWmRqnA",
+    "mailboxProgramAddress": "E588QtVUvresuXq2KoNEwAmoifCzYGpRBdHByN9KQMbi",
+    "mailboxInboxPda": "H3EgdESu59M4hn5wrbeyi9VjmFiLYM7iUAbGtrA5uHNE",
+    "mailboxOutboxPda": "BvZpTuYLAR77mPhH4GtvwEWUTs53GQqkgBNuXpCePVNk",
+    "mailboxDefaultIsm": "CaLiNiZpuWz9ddBqthAdX22QMRELEiw2pm1UQnsRnC91",
+    "igpProgramAddress": "BhNcatUDC2D5JTyeaqrdSukiVFsEHK7e3hVmKMztwefv",
+    "igpProgramDataPda": "8Cv4PHJ6Cf3xY7dse7wYeZKtuQv9SAN6ujt5w22a2uho",
+    "igpAccount": "JAvHW21tYXE9dtdG83DReqU2b4LUexFuCbtJT5tF8X6M",
+    "igpOverheadAccount": "AkeHBbE5JkwVppujCQQ6WuxsVsJtruBAjUo6fDCFp6fF",
+    "splNoopProgramAddress": "noopb9bkMVfRPU8AsbpTUg8AQkHtKwMYZiFUjNRtMmV",
+    "destinationRouter": "hyp_warp_token_nvdax_v2.aleo/aleo1ytv745rchfc3q7w3rk2hmuqkg8n8zautwfgwz4xnamwcryc9dcrqx6e272",
+    "destinationDomain": 1634493807,
+    "destinationGasAmount": "460000",
+    # Pins the account decoding schema; the deployment itself is pinned by the snapshot.
+    "registryCommit": "45c0988962fd0c931fc18221bd21c60f458dd732",
+    "schemaSource": "https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/45c0988962fd0c931fc18221bd21c60f458dd732/typescript/sdk/src/token/adapters/serialization.ts",
+    "deploymentSnapshotSha256": "3c93ca53a32a3deda9fa16a7feed226f27fa019ba106f79c81fde668deda5526",
+    "solanaReviewedAt": "2026-12-04T00:00:00Z",
+    "solanaConfigSource": "https://explorer.solana.com/address/BiwktxG2Q8L2Sq6mrD65XxFWqe7oL4gjtFRsQh74Xjhw",
+    "solanaSlot": 477518951,
+    "solanaGasSlot": 477518953,
+}
+
 # Intentionally non-live values that only expose the transfer_remote ABI; execution refuses them.
 ALEO_PLACEHOLDER_ADDRESS = "aleo1kypwp5m7qtk9mwazgcpg0tq8aal23mnrvwfvug65qgcg9xvsrqgspyjm6n"
 ALEO_PLACEHOLDER_BYTES32 = "[" + ", ".join(["0u8"] * 32) + "]"
@@ -421,6 +498,39 @@ ALEO_ZEC_APP_METADATA = _new_warp_route_aleo_app_metadata(
     "220414605002186903241059728372192608429362177759171998609092499027319866844field", 8, 8,
     ZEC_HYPERLANE_CONFIG_SOURCE,
     "aleo1yv5gy4l5g82dcu47260t6lpls4xvg29zpg2m06jdwvdtm8m06gzsysx6dy")
+ALEO_JITOSOL_APP_METADATA = {
+    "aleoAppMetadataVerified": True,
+    "aleoProgramSource": JITOSOL_PROGRAM_SOURCE,
+    "aleoAppMetadataSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_jitosol_v2.aleo/mapping/app_metadata/true",
+    "aleoAppMetadataReviewedAt": "2026-12-03",
+    "aleoProgramEdition": 0,
+    "aleoProgramSha256": "3dba18f98dd47b90ef6da018ec84e335a51f6d75dee61d15e248c8e24498ef2a",
+    "aleoTokenProgramSha256": "6b07e38928bc728d7c2638622dd5c27ba4fdf9ca61a96644f5aedba5b6bcbc62",
+    "aleoTokenType": "1",
+    "aleoTokenOwner": "aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm",
+    "aleoIsm": ZERO_ADDRESS,
+    "aleoHook": ZERO_ADDRESS,
+    "aleoTokenId": "5164705329748376016855377778341281224580418758819550543636912245638719685739field",
+    "aleoLocalDecimals": 9,
+    "aleoRemoteDecimals": 9,
+}
+ALEO_NVDAX_APP_METADATA = {
+    "aleoAppMetadataVerified": True,
+    "aleoProgramSource": NVDAX_PROGRAM_SOURCE,
+    "aleoAppMetadataSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_nvdax_v2.aleo/mapping/app_metadata/true",
+    "aleoAppMetadataReviewedAt": "2026-12-04",
+    "aleoProgramEdition": 0,
+    "aleoProgramSha256": "6498d7406b62261e6d7ffe2355592ec8a02cde2cc2698302c3ae1f0629893c5d",
+    "aleoTokenProgramEdition": 2,
+    "aleoTokenProgramSha256": "e084b0112f0a28a965e777ccb4acffc16b638c6d055bbd6fdea4cdcc4e1ddab3",
+    "aleoTokenType": "1",
+    "aleoTokenOwner": "aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm",
+    "aleoIsm": ZERO_ADDRESS,
+    "aleoHook": ZERO_ADDRESS,
+    "aleoTokenId": "2908268754145698160297223024617194637106227245492748258148106909519046170914field",
+    "aleoLocalDecimals": 8,
+    "aleoRemoteDecimals": 8,
+}
 
 _ALLOWANCES = {
     "aleoAllowanceSpendersVerified": True,
@@ -526,6 +636,22 @@ ALEO_ZEC_SOLANA_REMOTE_ROUTER = {
         "300000"),
     "aleoRemoteRouterSolanaAddress": "2RBzic8nUNJ8KngRRbsCEjkeM9CtpQN2CCqU1cs1n2y5",
     "aleoSampleTransferSource": ZEC_SOLANA_SAMPLE_TRANSFER_SOURCE,
+}
+ALEO_JITOSOL_SOLANA_REMOTE_ROUTER = {
+    **_new_warp_route_aleo_remote_router(
+        "hyp_warp_token_jitosol_v2.aleo", 1399811149,
+        "[10u8, 20u8, 176u8, 200u8, 193u8, 162u8, 31u8, 55u8, 17u8, 33u8, 148u8, 71u8, 30u8, 203u8, 222u8, 65u8, 249u8, 215u8, 237u8, 129u8, 239u8, 195u8, 109u8, 187u8, 15u8, 250u8, 12u8, 247u8, 15u8, 113u8, 247u8, 204u8]",
+        "300000"),
+    "aleoRemoteRouterReviewedAt": "2026-12-03",
+    "aleoRemoteRouterSolanaAddress": SOLANA_JITOSOL_METADATA["warpProgramAddress"],
+}
+ALEO_NVDAX_SOLANA_REMOTE_ROUTER = {
+    **_new_warp_route_aleo_remote_router(
+        "hyp_warp_token_nvdax_v2.aleo", 1399811149,
+        "[62u8, 38u8, 88u8, 114u8, 174u8, 211u8, 50u8, 44u8, 0u8, 58u8, 8u8, 182u8, 112u8, 99u8, 11u8, 69u8, 137u8, 150u8, 237u8, 60u8, 242u8, 248u8, 121u8, 157u8, 84u8, 185u8, 114u8, 176u8, 49u8, 237u8, 132u8, 255u8]",
+        "300000"),
+    "aleoRemoteRouterReviewedAt": "2026-12-04",
+    "aleoRemoteRouterSolanaAddress": SOLANA_NVDAX_METADATA["warpProgramAddress"],
 }
 ALEO_WITHDRAWAL_ACTIVATION = {"aleoPlaceholderConfiguration": False, "aleoWithdrawalReviewedAt": "2026-08-26"}
 NEW_WARP_ROUTE_ALEO_ACTIVATION = {"aleoPlaceholderConfiguration": False, "aleoWithdrawalReviewedAt": "2026-09-30"}
@@ -666,6 +792,18 @@ ROUTES = [
            {**SOLANA_ZEC_METADATA, **_aleo_hyperlane_placeholders("hyp_warp_token_zec_v2.aleo", 1399811149),
             **ALEO_ZEC_APP_METADATA, **ALEO_ZEC_SOLANA_REMOTE_ROUTER, **NEW_WARP_ROUTE_ALEO_ACTIVATION,
             "hyperlaneConfigSource": ZEC_HYPERLANE_CONFIG_SOURCE}, ZEC_HYPERLANE_CONFIG_SOURCE),
+    _route("hyperlane:solana/jitosol->aleo/jitosol", "hyperlane", "mainnet", "solana/jitosol", "aleo/jitosol", "active", "jitoSOL/aleo",
+           {**SOLANA_JITOSOL_METADATA, **ALEO_MAILBOX_METADATA}, JITOSOL_PROGRAM_SOURCE),
+    _route("hyperlane:aleo/jitosol->solana/jitosol", "hyperlane", "mainnet", "aleo/jitosol", "solana/jitosol", "active", "jitoSOL/aleo",
+           {**SOLANA_JITOSOL_METADATA, **_aleo_hyperlane_placeholders("hyp_warp_token_jitosol_v2.aleo", 1399811149),
+            **ALEO_JITOSOL_APP_METADATA, **ALEO_JITOSOL_SOLANA_REMOTE_ROUTER,
+            "aleoPlaceholderConfiguration": False, "aleoWithdrawalReviewedAt": "2026-12-03"}, JITOSOL_PROGRAM_SOURCE),
+    _route("hyperlane:solana/nvdax->aleo/nvdax", "hyperlane", "mainnet", "solana/nvdax", "aleo/nvdax", "active", "NVDAx/aleo",
+           {**SOLANA_NVDAX_METADATA, **ALEO_MAILBOX_METADATA}, NVDAX_PROGRAM_SOURCE),
+    _route("hyperlane:aleo/nvdax->solana/nvdax", "hyperlane", "mainnet", "aleo/nvdax", "solana/nvdax", "active", "NVDAx/aleo",
+           {**SOLANA_NVDAX_METADATA, **_aleo_hyperlane_placeholders("hyp_warp_token_nvdax_v2.aleo", 1399811149),
+            **ALEO_NVDAX_APP_METADATA, **ALEO_NVDAX_SOLANA_REMOTE_ROUTER,
+            "aleoPlaceholderConfiguration": False, "aleoWithdrawalReviewedAt": "2026-12-04"}, NVDAX_PROGRAM_SOURCE),
     *_pair("hyperlane", "mainnet", "aleo/aleo", "ethereum/aleo", "metadata-required", "ALEO/aleo", ALEO_MAILBOX_METADATA),
     *_pair("hyperlane", "mainnet", "aleo/aleo", "solana/aleo", "metadata-required", "ALEO/aleo", ALEO_MAILBOX_METADATA),
     *_pair("hyperlane", "mainnet", "aleo/aleo", "base/aleo", "metadata-required", "ALEO/aleo", ALEO_MAILBOX_METADATA),
