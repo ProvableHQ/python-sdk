@@ -347,8 +347,11 @@ def test_current_height_follows_the_real_network_only() -> None:
     assert BoundCall._current_height(fake("http://127.0.0.1:3030", REAL_NETWORK_MIN_HEIGHT - 1)) is None
     assert BoundCall._current_height(fake("https://my-node.example.com", REAL_NETWORK_MIN_HEIGHT)) == REAL_NETWORK_MIN_HEIGHT
     assert BoundCall._current_height(fake("https://my-node.example.com", 22_782_261)) == 22_782_261
-    assert BoundCall._current_height(fake("https://edge.provable.com/api", RuntimeError("down"))) is None
-    assert BoundCall._current_height(fake("https://my-node.example.com", RuntimeError("down"))) is None
+    # A failed read raises: None would price under the newest SCHEDULED
+    # version, which a real network does not enforce before activation.
+    for url in ("https://edge.provable.com/api", "https://my-node.example.com"):
+        with pytest.raises(RuntimeError, match="down"):
+            BoundCall._current_height(fake(url, RuntimeError("down")))
 
 
 @pytest.mark.asyncio
@@ -367,4 +370,5 @@ async def test_async_current_height_matches_sync_gating() -> None:
     assert await AsyncBoundCall._current_height(fake("https://edge.provable.com/api")) == 4242
     assert await AsyncBoundCall._current_height(fake("http://127.0.0.1:3030")) is None
     assert await AsyncBoundCall._current_height(fake("https://my-node.example.com", REAL_NETWORK_MIN_HEIGHT)) == REAL_NETWORK_MIN_HEIGHT
-    assert await AsyncBoundCall._current_height(fake("https://my-node.example.com", RuntimeError("down"))) is None
+    with pytest.raises(RuntimeError, match="down"):
+        await AsyncBoundCall._current_height(fake("https://my-node.example.com", RuntimeError("down")))

@@ -1026,11 +1026,9 @@ class AsyncBoundCall(PreparedCall):
         """The chain head for version-dependent estimates and proofs; see
         ``BoundCall._current_height`` in call.py and ``inclusion_height`` for
         why a devnode's height must NOT be mapped through the SDK's table.
+        A failed height read raises rather than falling back to ``None``.
         """
-        try:
-            head = int(await self._client.network.get_latest_height())
-        except Exception:  # noqa: BLE001 - estimate still possible without it
-            return None
+        head = int(await self._client.network.get_latest_height())
         return inclusion_height(self._client._provider.url, head)
 
     async def _authorize_fee_async(
