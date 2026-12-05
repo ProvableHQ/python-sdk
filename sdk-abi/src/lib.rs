@@ -13,9 +13,8 @@ fn parse_network(network: &str) -> anyhow::Result<leo_ast::NetworkName> {
     match network {
         "mainnet" => Ok(leo_ast::NetworkName::MainnetV0),
         "testnet" => Ok(leo_ast::NetworkName::TestnetV0),
-        "canary" => Ok(leo_ast::NetworkName::CanaryV0),
         other => anyhow::bail!(
-            "unknown network {:?}; expected \"mainnet\", \"testnet\", or \"canary\"",
+            "unknown network {:?}; expected \"mainnet\" or \"testnet\"",
             other
         ),
     }
@@ -51,7 +50,7 @@ fn generate_with_imports<N: snarkvm::prelude::Network>(
 /// Args:
 ///     program_name: The program name (e.g. "token.aleo").
 ///     bytecode: The Aleo bytecode string.
-///     network: One of "mainnet", "testnet", or "canary".
+///     network: One of "mainnet" or "testnet".
 ///     imports: Optional list of (program_id, bytecode) dependencies, in
 ///         topological order (dependencies before dependents).  snarkVM's
 ///         validation is contextual: a program whose imports are not loaded
@@ -77,9 +76,6 @@ fn generate_abi(
             }
             leo_ast::NetworkName::TestnetV0 => {
                 generate_with_imports::<snarkvm::prelude::TestnetV0>(program_name, bytecode, &deps)?
-            }
-            leo_ast::NetworkName::CanaryV0 => {
-                generate_with_imports::<snarkvm::prelude::CanaryV0>(program_name, bytecode, &deps)?
             }
         },
     };
