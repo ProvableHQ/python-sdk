@@ -29,7 +29,7 @@ permissions:
 
 # The crate is abi3-py37, so each platform needs exactly one wheel that works
 # on every CPython >= 3.7. 32-bit targets (i686/x86) are deliberately dropped:
-# snarkvm 4.x and its aws-lc-sys dependency do not support them.
+# snarkvm and its aws-lc-sys dependency do not support them.
 jobs:
   tests:
     uses: ./.github/workflows/sdk.yml

@@ -19,7 +19,7 @@ def generate_abi(
     Args:
         program: Either an aleo Program object (with .source and .id attributes)
                  or a raw bytecode string.
-        network: Network name: "mainnet", "testnet", or "canary".
+        network: Network name: "mainnet" or "testnet".
         imports: Optional ``(program_id, bytecode)`` dependencies in
                  topological order (dependencies before dependents).  snarkVM
                  validation is contextual, so a program that declares imports
