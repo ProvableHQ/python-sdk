@@ -33,7 +33,7 @@ dependencies = [
 
 [[package]]
 name = "aleo-abi"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "anyhow",
  "leo-abi",
