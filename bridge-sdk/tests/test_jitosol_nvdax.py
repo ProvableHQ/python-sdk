@@ -15,18 +15,23 @@ import pytest
 
 from aleo_bridge import _sealevel as sl
 from aleo_bridge._base58 import b58encode
-from aleo_bridge._registry_compatibility import PRE_JITOSOL_NVDAX_ROUTE_HASHES, is_registry_version_compatible
+from aleo_bridge._registry_compatibility import (
+    PRE_JITOSOL_NVDAX_ROUTE_HASHES, PRE_OWNER_METADATA_ROUTE_HASHES,
+    PRE_OWNER_METADATA_VERSION, is_registry_version_compatible,
+)
 from aleo_bridge.encoding import aleo_address_to_bytes32
-from aleo_bridge.errors import InvalidAmountError
+from aleo_bridge.errors import InvalidAmountError, RegistryVersionMismatchError
 from aleo_bridge.freezelist import EMPTY_MERKLE_PROOF_PAIR, EMPTY_TREE_ROOT
-from aleo_bridge.lifecycle import prepare
+from aleo_bridge.lifecycle import prepare, recover, resolve_route
 from aleo_bridge.registry import DEFAULT_REGISTRY as REG, Privacy, Registry
 from aleo_bridge.sol import Solana
 from tests.conftest import SIGNER
+from tests.fakes.fake_bridge import FakeBridge
 from tests.fakes.fake_solana import FakeSolanaClient
 from tests.test_pause_status import make_bridge
 
 FIXTURES = Path(__file__).parent / "fixtures"
+APP_METADATA = json.loads((FIXTURES / "warp-route-app-metadata.json").read_text())
 ALEO_DOMAIN, SOLANA_DOMAIN = 1634493807, 1399811149
 TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
 TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
@@ -124,7 +129,9 @@ def test_routers_are_enrolled_reciprocally_and_the_aleo_inputs_match_chain_state
     assert outbound.metadata.get("aleoPlaceholderConfiguration") is False
     inputs = bridge.hyperlane.build_transfer_remote_inputs(
         outbound, recipient=SOL_SYSTEM, amount_atomic=1, gas_payment_microcredits=1, decimals=(decimals, decimals))
-    assert "".join(inputs[0].split()) == "".join(aleo["appMetadata"].split())
+    current = APP_METADATA[f"hyp_warp_token_{key}_v2.aleo"]
+    assert outbound.metadata["aleoAppMetadataReviewedAt"] == current["reviewedAt"]
+    assert "".join(inputs[0].split()) == "".join(current["metadata"].split())
     assert "".join(inputs[2].split()) == "".join(aleo["remoteRouter"].split())
     assert inputs[3] == f"{SOLANA_DOMAIN}u32" and "1u128" in inputs[5:]
     assert bridge.hyperlane.outbound_route(f"aleo/{key}").id == outbound.id      # one withdrawal: the asset alone resolves
@@ -262,3 +269,32 @@ def test_an_uncreated_recipient_token_account_reads_as_zero(key, symbol, decimal
                    amount="0.0001", recipient=SOL_SYSTEM)
     assert _read_destination_balance(b, plan, resolve_route(b.registry, plan)) == 0
     assert b.calls[-1] == ("sol.balance", f"solana/{key}", SOL_SYSTEM)
+
+
+CHANGED_WITHDRAWALS = {f"hyperlane:aleo/{key}->solana/{key}" for key, *_ in ASSETS}
+
+
+@pytest.mark.parametrize("route_id", sorted(set(PRE_OWNER_METADATA_ROUTE_HASHES) - CHANGED_WITHDRAWALS))
+def test_previous_owner_snapshot_preserves_unchanged_routes(route_id):
+    assert is_registry_version_compatible(REG, PRE_OWNER_METADATA_VERSION, route_id)
+
+
+@pytest.mark.parametrize("key,symbol,decimals,token_program", ASSETS)
+def test_stale_withdrawals_and_prepared_transactions_fail_before_network_or_signing(key, symbol, decimals, token_program):
+    bridge = FakeBridge(ethereum=False, solana=True)
+    plan = prepare(REG, source_chain="aleo", source_asset=key, destination_chain="solana", destination_asset=key,
+                   amount="0.00000001", recipient=SOL_SYSTEM)
+    stale = replace(plan, registry_version=PRE_OWNER_METADATA_VERSION)
+    with pytest.raises(RegistryVersionMismatchError):
+        resolve_route(REG, stale)
+    serialized = json.dumps({"type": "execute", "id": "at1prepared", "fee": {}})
+    checkpoint = {
+        "version": 1,
+        "intent": {"source": {"chain": "aleo", "asset": key}, "destination": {"chain": "solana", "asset": key},
+                   "bridgeProtocol": "hyperlane", "amount": plan.amount, "recipient": plan.recipient},
+        "route": {"id": plan.route_id, "registryVersion": stale.registry_version},
+        "source": {"preparedTransaction": {"transactionId": "at1prepared", "serializedTransaction": serialized}},
+    }
+    with pytest.raises(RegistryVersionMismatchError):
+        recover(bridge, checkpoint)
+    assert bridge.calls == [] and bridge.submitted == []

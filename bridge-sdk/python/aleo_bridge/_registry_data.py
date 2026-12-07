@@ -2,10 +2,11 @@
 owner rotation at afc5601, registry version 2026-09-30.hyperlane-bat-usdg-zec.1). Plain dicts only —
 ``registry.py`` turns them into dataclasses. jitoSOL and NVDAx come from veil PR #231 at
 de7892293b5d125e9342085def3571a9d59bc6c1 (registry version 2026-12-04.hyperlane-nvdax.1).
+Aleo configuration owners were refreshed from app_metadata[true] on 2026-12-07.
 Every key keeps veil's camelCase spelling so the brief and veil tests stay the source of truth."""
 from __future__ import annotations
 
-REGISTRY_VERSION = "2026-12-04.hyperlane-nvdax.1"
+REGISTRY_VERSION = "2026-12-07.hyperlane-owner-metadata.1"
 
 EVM_ADDRESS = "^0x[0-9a-fA-F]{40}$"
 SOLANA_ADDRESS = "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
@@ -502,12 +503,12 @@ ALEO_JITOSOL_APP_METADATA = {
     "aleoAppMetadataVerified": True,
     "aleoProgramSource": JITOSOL_PROGRAM_SOURCE,
     "aleoAppMetadataSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_jitosol_v2.aleo/mapping/app_metadata/true",
-    "aleoAppMetadataReviewedAt": "2026-12-03",
+    "aleoAppMetadataReviewedAt": "2026-12-07",
     "aleoProgramEdition": 0,
     "aleoProgramSha256": "3dba18f98dd47b90ef6da018ec84e335a51f6d75dee61d15e248c8e24498ef2a",
     "aleoTokenProgramSha256": "6b07e38928bc728d7c2638622dd5c27ba4fdf9ca61a96644f5aedba5b6bcbc62",
     "aleoTokenType": "1",
-    "aleoTokenOwner": "aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm",
+    "aleoTokenOwner": "aleo1m239fgeg7frrz6w3q5c7lygf57g5usq7262k6rkzqh5fsj5mpu8sat26le",
     "aleoIsm": ZERO_ADDRESS,
     "aleoHook": ZERO_ADDRESS,
     "aleoTokenId": "5164705329748376016855377778341281224580418758819550543636912245638719685739field",
@@ -518,13 +519,13 @@ ALEO_NVDAX_APP_METADATA = {
     "aleoAppMetadataVerified": True,
     "aleoProgramSource": NVDAX_PROGRAM_SOURCE,
     "aleoAppMetadataSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_nvdax_v2.aleo/mapping/app_metadata/true",
-    "aleoAppMetadataReviewedAt": "2026-12-04",
+    "aleoAppMetadataReviewedAt": "2026-12-07",
     "aleoProgramEdition": 0,
     "aleoProgramSha256": "6498d7406b62261e6d7ffe2355592ec8a02cde2cc2698302c3ae1f0629893c5d",
     "aleoTokenProgramEdition": 2,
     "aleoTokenProgramSha256": "e084b0112f0a28a965e777ccb4acffc16b638c6d055bbd6fdea4cdcc4e1ddab3",
     "aleoTokenType": "1",
-    "aleoTokenOwner": "aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm",
+    "aleoTokenOwner": "aleo13edp6ke6nycqevfyxp0xg2xa3wuvmsxwntjtw4r2uhuhx0fskuxqjz5h2q",
     "aleoIsm": ZERO_ADDRESS,
     "aleoHook": ZERO_ADDRESS,
     "aleoTokenId": "2908268754145698160297223024617194637106227245492748258148106909519046170914field",
