@@ -89,7 +89,9 @@ from tests.fakes.sealevel_fixtures import SPL_TRANSFER  # noqa: E402
 
 SPL_SENDER = SPL_TRANSFER["senderAddress"]
 SPL_ROUTES = ["hyperlane:solana/bat->aleo/bat", "hyperlane:solana/usdg->aleo/usdg", "hyperlane:solana/zec->aleo/zec",
-              "hyperlane:solana/jitosol->aleo/jitosol", "hyperlane:solana/nvdax->aleo/nvdax"]    # jitoSOL / NVDAx: veil PR #231
+              "hyperlane:solana/jitosol->aleo/jitosol", "hyperlane:solana/nvdax->aleo/nvdax",    # jitoSOL / NVDAx: veil PR #231
+              "hyperlane:solana/paxg->aleo/paxg", "hyperlane:solana/tslax->aleo/tslax",
+              "hyperlane:solana/spyx->aleo/spyx", "hyperlane:solana/qqqx->aleo/qqqx"]          # veil PR #240
 
 
 @pytest.mark.parametrize("route_id", SPL_ROUTES)

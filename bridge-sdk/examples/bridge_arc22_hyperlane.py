@@ -1,9 +1,10 @@
-"""Bridge BAT, USDG, ZEC, jitoSOL, or NVDAx between Aleo and Ethereum or Solana over Hyperlane.
+"""Bridge an ARC-22 asset between Aleo and Ethereum, HyperEVM, or Solana over Hyperlane.
 
-Pick one of the fourteen directed routes with --route. A quote needs only public
+Covers BAT, USDG, ZEC, jitoSOL, NVDAx, HYPE, PAXG, TSLAx, SPYx, and QQQx. Pick one
+of the twenty-six directed routes with --route. A quote needs only public
 addresses. Execution spends a public balance on the source chain: unshield
-private Aleo records first, and hold SOL or ETH for the fees of a Solana or
-Ethereum source. Delivery arrives as a public balance on the destination.
+private Aleo records first, and hold SOL, ETH, or HYPE for the fees of a Solana,
+Ethereum, or HyperEVM source. Delivery arrives as a public balance on the destination.
 """
 import os
 import sys
@@ -24,8 +25,17 @@ ROUTES = (
     "hyperlane:solana/zec->aleo/zec", "hyperlane:aleo/zec->solana/zec",
     "hyperlane:solana/jitosol->aleo/jitosol", "hyperlane:aleo/jitosol->solana/jitosol",
     "hyperlane:solana/nvdax->aleo/nvdax", "hyperlane:aleo/nvdax->solana/nvdax",
+    "hyperlane:hyperevm/hype->aleo/hype", "hyperlane:aleo/hype->hyperevm/hype",
+    "hyperlane:ethereum/paxg->aleo/paxg", "hyperlane:aleo/paxg->ethereum/paxg",
+    "hyperlane:solana/paxg->aleo/paxg", "hyperlane:aleo/paxg->solana/paxg",
+    "hyperlane:solana/tslax->aleo/tslax", "hyperlane:aleo/tslax->solana/tslax",
+    "hyperlane:solana/spyx->aleo/spyx", "hyperlane:aleo/spyx->solana/spyx",
+    "hyperlane:solana/qqqx->aleo/qqqx", "hyperlane:aleo/qqqx->solana/qqqx",
 )
-SOURCE_KEYS = {"aleo": "ALEO_PRIVATE_KEY", "ethereum": "EVM_PRIVATE_KEY", "solana": "SOLANA_PRIVATE_KEY"}
+SOURCE_KEYS = {"aleo": "ALEO_PRIVATE_KEY", "ethereum": "EVM_PRIVATE_KEY", "hyperevm": "EVM_PRIVATE_KEY",
+               "solana": "SOLANA_PRIVATE_KEY"}
+EVM_RPC_URLS = {"ethereum": ("ETHEREUM_RPC_URL", "https://ethereum-rpc.publicnode.com"),
+                "hyperevm": ("HYPEREVM_RPC_URL", "https://rpc.hyperliquid.xyz/evm")}
 
 
 def main(argv=None):
@@ -42,22 +52,24 @@ def main(argv=None):
     if args.execute and source_chain == "aleo":
         aleo.default_account = aleo.account.from_private_key(os.environ["ALEO_PRIVATE_KEY"])
     connections = {}
-    if "ethereum" in args.route:
-        connections["ethereum"] = Ethereum(
-            os.environ.get("ETHEREUM_RPC_URL", "https://ethereum-rpc.publicnode.com"),
-            private_key=os.environ["EVM_PRIVATE_KEY"] if args.execute and source_chain == "ethereum" else None,
-        )
-    if "solana" in args.route:
+    for chain, (variable, default) in EVM_RPC_URLS.items():
+        if f"{chain}/" in args.route:
+            connections[chain] = Ethereum(
+                os.environ.get(variable, default),
+                private_key=os.environ["EVM_PRIVATE_KEY"] if args.execute and source_chain == chain else None,
+            )
+    if "solana/" in args.route:
         connections["solana"] = Solana(
             os.environ.get("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"),
             private_key=os.environ["SOLANA_PRIVATE_KEY"] if args.execute and source_chain == "solana" else None,
         )
     # A journal retains the submitted work so an interruption does not require a second transfer.
     store = FileCheckpointStore(args.journal) if args.execute else None
-    bridge = Bridge(aleo, checkpoints=store, **connections)
+    bridge = Bridge(aleo, checkpoints=store, solana=connections.get("solana"),
+                    evm={chain: connections[chain] for chain in EVM_RPC_URLS if chain in connections})
 
-    # Review the amount arriving and every fee before committing funds. BAT has 18 decimals on
-    # Aleo and Ethereum but 8 on Solana: amounts on a Solana route must fit 8 decimals.
+    # Review the amount arriving and every fee before committing funds. BAT and PAXG have 18 decimals
+    # on Aleo and Ethereum but 8 and 6 on Solana: amounts on a Solana route must fit the smaller count.
     sender = args.sender
     if args.execute:
         sender = bridge.aleo_address() if source_chain == "aleo" else connections[source_chain].address

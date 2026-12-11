@@ -1,0 +1,45 @@
+{
+  "reviewedAt": "2026-12-09",
+  "aleo": {
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 3058571542211473018945430287862104422934716152613751204313420781315995418662field,\n  local_decimals: 18u8,\n  remote_decimals: 18u8\n}",
+    "remoteRouterLength": "1u32",
+    "warpPause": null,
+    "tokenPause": null,
+    "remoteRouters": {
+      "999u32": "{\n  domain: 999u32,\n  recipient: [\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    0u8,\n    111u8,\n    104u8,\n    195u8,\n    55u8,\n    173u8,\n    218u8,\n    41u8,\n    165u8,\n    42u8,\n    52u8,\n    109u8,\n    108u8,\n    102u8,\n    17u8,\n    30u8,\n    58u8,\n    239u8,\n    98u8,\n    240u8,\n    3u8\n  ],\n  gas: 44000u128\n}"
+    },
+    "programAddress": "aleo1yeqvhzckxdgtcg89rh3tvnfue22t5ug3tfn4zncvwdfvgychcvrqgjfauq",
+    "programEdition": 0,
+    "tokenProgramEdition": 0,
+    "programSha256": "e0d15e69ada67a18be394cc769e541a3d799441fd51fb6432988040655a6a4d7",
+    "tokenProgramSha256": "fc50e3e0d9d3e566738a412cae47cdfc549d4de6a1c7afd80dc84689cb5431c9",
+    "warpTokenRole": null,
+    "adminProgram": "hyp_admin_warp_hype_v2.aleo",
+    "adminProgramAddress": "aleo190emgajhtarhsmxxcez57s4xcgx54qf60szxqfp7vqdwe6ajhvpqchd4r4",
+    "configuredAppMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo190emgajhtarhsmxxcez57s4xcgx54qf60szxqfp7vqdwe6ajhvpqchd4r4,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 3058571542211473018945430287862104422934716152613751204313420781315995418662field,\n  local_decimals: 18u8,\n  remote_decimals: 18u8\n}",
+    "mailbox": "{\n  local_domain: 1634493807u32,\n  nonce: 2604u32,\n  process_count: 2572u32,\n  default_ism: aleo1yvf5kcsdgnescqq2lar83mms79yh3ugvc3y0mdnlgvx4lyh5zugqr9hptk,\n  default_hook: aleo194tz0jmyq8rd9htvnqppqw4jqerk2p2zd8plzn3sxl06wcgsm5pq9fka74,\n  required_hook: aleo1yxevh9qgxehej46j7vueplwjcpfdfml2dje3ey4ukzknx7wzasgqnxgq82,\n  dispatch_proxy: aleo1sge9kmjzs3d8fqrscy4hwn7vf9vw4jcxe877lv0m2w8hay78lsxsqg975s,\n  mailbox_owner: aleo1ypf8xgvz560ukw25hufj3d77gx69pdcy70nssdfdxd97j80d7cqs98d7x8\n}",
+    "freezelistRoot": "3642222252059314292809609689035560016959342421640560347114299934615987159853field",
+    "destinationGasConfigs": {
+      "999u32": "{\n  gas_overhead: 159337u128,\n  exchange_rate: 2u128,\n  gas_price: 43865800122u128\n}"
+    },
+    "programSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_hype_v2.aleo",
+    "ownerOverrideSource": "Maintainer-supplied hyp_admin_warp program address, verified against the deployed program; observed app metadata still uses the prior owner."
+  },
+  "evm": {
+    "rpcUrl": "https://rpc.hyperliquid.xyz/evm",
+    "chain": "hyperevm",
+    "chainId": 999,
+    "blockNumber": 53509340,
+    "routerAddress": "0x6f68c337adda29a52a346d6c66111e3aef62f003",
+    "routerCodeHash": "0x33931281671f898cf8a47a09448a435833c9cd31a21654081f4bb2bba6806f46",
+    "mailboxAddress": "0x3a464f746D23Ab22155710f44dB16dcA53e0775E",
+    "interchainSecurityModule": "0x0000000000000000000000000000000000000000",
+    "hook": "0x0000000000000000000000000000000000000000",
+    "remoteRouter": "0x2640cb8b163350bc20e51de2b64d3cca94ba71115a67514f0c7352c41317c306",
+    "decimals": 18,
+    "destinationGas": "60000",
+    "defaultHook": "0x5cD695ADCB156589cde501822C314bFD74398cA1",
+    "requiredHook": "0x8d7E604460E1133ebB91513a6D1024f3A3ca17F9",
+    "defaultIsm": "0x737Ca909525a361B9465c277D7da9c084FED7aE1"
+  }
+}

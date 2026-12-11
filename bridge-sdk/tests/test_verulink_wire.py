@@ -72,7 +72,8 @@ def test_old_registry_checkpoints_keep_only_preexisting_routes():
     from aleo_bridge import DEFAULT_REGISTRY
     from aleo_bridge._registry_compatibility import is_registry_version_compatible
     for route in DEFAULT_REGISTRY.routes():
-        added_later = route.protocol == "verulink" or "jitosol" in route.id or "nvdax" in route.id
+        added_later = route.protocol == "verulink" or any(
+            f"/{key}->" in route.id for key in ("jitosol", "nvdax", "hype", "paxg", "tslax", "spyx", "qqqx"))
         assert is_registry_version_compatible(DEFAULT_REGISTRY, "2026-09-30.hyperlane-bat-usdg-zec.1", route.id) is not added_later
 
 

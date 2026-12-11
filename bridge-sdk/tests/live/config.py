@@ -69,9 +69,11 @@ EVM_CHAIN_RPC_VARS = {
     "base": ("BASE_RPC_URL", "BRIDGE_LIVE_BASE_RPC_URL"),
     "arbitrum": ("ARBITRUM_RPC_URL", "BRIDGE_LIVE_ARBITRUM_RPC_URL"),
     "bsc": ("BSC_RPC_URL", "BRIDGE_LIVE_BSC_RPC_URL"),
+    "hyperevm": ("HYPEREVM_RPC_URL", "BRIDGE_LIVE_HYPEREVM_RPC_URL"),
 }
 DEFAULT_EVM_CHAIN_RPC_URL = {"arc": DEFAULT_ARC_RPC_URL, "base": DEFAULT_BASE_RPC_URL,
-                             "arbitrum": DEFAULT_ARBITRUM_RPC_URL, "bsc": "https://bsc-dataseed.bnbchain.org"}
+                             "arbitrum": DEFAULT_ARBITRUM_RPC_URL, "bsc": "https://bsc-dataseed.bnbchain.org",
+                             "hyperevm": "https://rpc.hyperliquid.xyz/evm"}
 
 #: The Aleo network name each bridge environment runs on.
 ALEO_NETWORKS = {"mainnet": "mainnet", "testnet": "testnet"}

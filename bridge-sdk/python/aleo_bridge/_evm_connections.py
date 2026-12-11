@@ -9,7 +9,8 @@ from .errors import ConfigurationError
 from .eth import Ethereum
 from .registry import Registry
 
-RPC_VARIABLES = {"arc": "ARC_RPC_URL", "base": "BASE_RPC_URL", "arbitrum": "ARBITRUM_RPC_URL", "bsc": "BSC_RPC_URL"}
+RPC_VARIABLES = {"arc": "ARC_RPC_URL", "base": "BASE_RPC_URL", "arbitrum": "ARBITRUM_RPC_URL", "bsc": "BSC_RPC_URL",
+                 "hyperevm": "HYPEREVM_RPC_URL"}
 
 
 def coerce(value: Any) -> Ethereum:

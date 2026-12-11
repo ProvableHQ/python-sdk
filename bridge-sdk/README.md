@@ -1,8 +1,9 @@
 # Aleo Bridge SDK
 
-Bring assets from Ethereum or Solana to Aleo for payments and applications,
-or withdraw them back to their source chain. Hyperlane carries ETH, WBTC,
-USDT, SOL, BAT, USDG, ZEC, jitoSOL, and NVDAx; Circle xReserve connects Ethereum USDC with Aleo USDCx.
+Bring assets from Ethereum, HyperEVM, or Solana to Aleo for payments and
+applications, or withdraw them back to their source chain. Hyperlane carries
+ETH, WBTC, USDT, SOL, BAT, USDG, ZEC, jitoSOL, NVDAx, HYPE, PAXG, TSLAx, SPYx,
+and QQQx; Circle xReserve connects Ethereum USDC with Aleo USDCx.
 Verulink connects public native ALEO with wrapped ALEO on BSC.
 
 Review the cost before sending, monitor whether the recipient received the
@@ -39,8 +40,8 @@ Use any script name from the [examples guide](examples/README.md) after
 
 ## Supported pairs
 
-The bridge supports transfers to and from Aleo, connecting assets on Ethereum
-and Solana with their corresponding assets on Aleo. Funds can be brought to
+The bridge supports transfers to and from Aleo, connecting assets on Ethereum,
+HyperEVM, and Solana with their corresponding assets on Aleo. Funds can be brought to
 Aleo for use in payments and applications, then bridged back to the supported
 external chain.
 
@@ -58,6 +59,9 @@ Choose the source chain and asset first, then find the corresponding destination
 | Aleo | USDG | Ethereum | USDG | Hyperlane |
 | Aleo | BAT, USDG, or ZEC | Solana | BAT, USDG, or ZEC | Hyperlane |
 | Aleo | jitoSOL or NVDAx | Solana | jitoSOL or NVDAx | Hyperlane |
+| Aleo | HYPE | HyperEVM | HYPE | Hyperlane |
+| Aleo | PAXG | Ethereum | PAXG | Hyperlane |
+| Aleo | PAXG, TSLAx, SPYx, or QQQx | Solana | PAXG, TSLAx, SPYx, or QQQx | Hyperlane |
 | Aleo | USDCx | Ethereum | USDC | Circle xReserve |
 | Aleo | ALEO | BSC | Wrapped ALEO | Verulink |
 | BSC | Wrapped ALEO | Aleo | ALEO | Verulink |
@@ -66,10 +70,13 @@ Choose the source chain and asset first, then find the corresponding destination
 | Ethereum | USDT | Aleo | USDT | Hyperlane |
 | Ethereum | BAT | Aleo | BAT | Hyperlane |
 | Ethereum | USDG | Aleo | USDG | Hyperlane |
+| Ethereum | PAXG | Aleo | PAXG | Hyperlane |
 | Ethereum | USDC | Aleo | USDCx | Circle xReserve |
 | Solana | SOL | Aleo | SOL | Hyperlane |
 | Solana | BAT, USDG, or ZEC | Aleo | BAT, USDG, or ZEC | Hyperlane |
 | Solana | jitoSOL or NVDAx | Aleo | jitoSOL or NVDAx | Hyperlane |
+| Solana | PAXG, TSLAx, SPYx, or QQQx | Aleo | PAXG, TSLAx, SPYx, or QQQx | Hyperlane |
+| HyperEVM | HYPE | Aleo | HYPE | Hyperlane |
 
 BAT, USDG, and ZEC use SPL-collateral warp routes on Solana: BAT and ZEC are
 classic SPL Token mints, USDG is Token-2022. The SDK builds both directions and
@@ -85,11 +92,30 @@ does not apply the multiplier Solana wallets use to display the token. Both are
 ARC-22 tokens on Aleo, so `shield` and `unshield` work for them too. A transfer
 is refused while either chain has the token or its route paused.
 
-The registry version is `2026-12-07.hyperlane-owner-metadata.1`. jitoSOL and NVDAx
-withdrawals use the Aleo configuration owners verified on 2026-12-07. Re-quote
-before a new withdrawal; outbound plans and prepared transactions from earlier
-registry versions cannot resume with stale owner metadata. Checkpoints for
-unchanged routes remain compatible.
+HYPE moves between HyperEVM and Aleo. It is HyperEVM's native asset, so the
+sender pays the amount and the relay fee together in HYPE. Add the HyperEVM
+connection to the client the same way as any other EVM chain:
+
+```python
+bridge = Bridge(aleo, evm={"hyperevm": Ethereum(hyperevm_rpc_url, private_key=evm_private_key)})
+quote = bridge.quote(source_chain="hyperevm", source_asset="hype", destination_chain="aleo",
+                     amount="0.01", recipient=aleo_recipient, sender=evm_sender)
+print(quote.amount_out, quote.fees)
+```
+
+PAXG reaches Aleo from Ethereum or Solana and can leave towards either, so a
+withdrawal names its destination chain. It has 18 decimals on Ethereum and Aleo
+but 6 on Solana: amounts on a Solana route must fit 6 decimals. TSLAx, SPYx, and
+QQQx move between Solana and Aleo with 8 decimals on both chains; like NVDAx,
+their amounts are raw mint units without the multiplier Solana wallets use for
+display. All five are ARC-22 tokens on Aleo, so `shield` and `unshield` work for
+them, and a transfer is refused while either chain has the token or its route
+paused.
+
+The registry version is `2026-12-10.hyperlane-set-b-admin-owners.1`. HYPE, PAXG,
+TSLAx, SPYx, and QQQx withdrawals use the Aleo configuration owners verified on
+2026-12-11. Checkpoints and saved plans from the previous registry version keep
+working for every route that existed then.
 
 ## Public ALEO on BSC
 
@@ -808,8 +834,9 @@ Estimated costs and received amounts can change before the transfer completes.
   override is in microcredits: 1,000,000 microcredits equal one credit.
 - Solana transfers need SOL for transaction fees, relay costs, and creation of
   Hyperlane message accounts, in addition to the amount being transferred. For
-  BAT, USDG, ZEC, jitoSOL, and NVDAx the amount leaves the sender's token account and the
-  quote's `total_lamports` covers the SOL fees only; the sender needs both.
+  BAT, USDG, ZEC, jitoSOL, NVDAx, PAXG, TSLAx, SPYx, and QQQx the amount leaves the
+  sender's token account and the quote's `total_lamports` covers the SOL fees only;
+  the sender needs both.
 - xReserve withdrawal quotes use the registry's configured fee of 2 USDCx and
   mark it as estimated. The burn must exceed that amount. The actual delivery
   depends on the provider's fee.
@@ -1024,7 +1051,7 @@ client safely restarts the scan. Incomplete source scans never authorize another
 and a used destination nonce alone never substitutes for mint receipt verification.
 
 Use `bridge.evm("arc")` to read the Arc connection. Environment-based setup recognizes
-`ARC_RPC_URL`, `BASE_RPC_URL`, and `ARBITRUM_RPC_URL`, sharing `EVM_PRIVATE_KEY`
+`ARC_RPC_URL`, `BASE_RPC_URL`, `ARBITRUM_RPC_URL`, and `HYPEREVM_RPC_URL`, sharing `EVM_PRIVATE_KEY`
 when present. These mainnet-only RPC variables are ignored for testnet clients.
 The shipped examples and the live suite fall back to public providers when a
 variable is unset (`https://rpc.mainnet.arc.io`, `https://base-rpc.publicnode.com`,

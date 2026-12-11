@@ -1,0 +1,39 @@
+{
+  "reviewedAt": "2026-12-11",
+  "ownerConfiguration": "published-admin-owner",
+  "hype": {
+    "source": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_hype_v2.aleo/mapping/app_metadata/true",
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo190emgajhtarhsmxxcez57s4xcgx54qf60szxqfp7vqdwe6ajhvpqchd4r4,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 3058571542211473018945430287862104422934716152613751204313420781315995418662field,\n  local_decimals: 18u8,\n  remote_decimals: 18u8\n}",
+    "previousAppMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 3058571542211473018945430287862104422934716152613751204313420781315995418662field,\n  local_decimals: 18u8,\n  remote_decimals: 18u8\n}",
+    "previousReviewedAt": "2026-12-10",
+    "ownerSource": "https://explorer.provable.com/program/hyp_admin_warp_hype_v2.aleo"
+  },
+  "paxg": {
+    "source": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_paxg_v2.aleo/mapping/app_metadata/true",
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo17p3w3u7pt3pakw73a7h4lwdajetr5tqcrfkjm439dt4w84s83qxq69623m,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 8078359108040500674921087941219361581283463727305469834250810425593023304197field,\n  local_decimals: 18u8,\n  remote_decimals: 18u8\n}",
+    "previousAppMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 8078359108040500674921087941219361581283463727305469834250810425593023304197field,\n  local_decimals: 18u8,\n  remote_decimals: 18u8\n}",
+    "previousReviewedAt": "2026-12-10",
+    "ownerSource": "https://explorer.provable.com/program/hyp_admin_warp_paxg_v2.aleo"
+  },
+  "tslax": {
+    "source": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_tslax_v2.aleo/mapping/app_metadata/true",
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1k9ap653zv7kw5twcehck78ndx5chwpwej7ta4zfgv8e2af037grsg8wnct,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 3017462911351661784145213891584722137504204865711508999860883661940791486861field,\n  local_decimals: 8u8,\n  remote_decimals: 8u8\n}",
+    "previousAppMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 3017462911351661784145213891584722137504204865711508999860883661940791486861field,\n  local_decimals: 8u8,\n  remote_decimals: 8u8\n}",
+    "previousReviewedAt": "2026-12-10",
+    "ownerSource": "https://explorer.provable.com/program/hyp_admin_warp_tslax_v2.aleo"
+  },
+  "spyx": {
+    "source": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_spyx_v2.aleo/mapping/app_metadata/true",
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1cpw282wrdkssavsaznjumwmfkzjcz9rc495arxtmr6f3e09p8cxq69804g,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 521305371115454630777313078196278615005808681476768470476773770972674002849field,\n  local_decimals: 8u8,\n  remote_decimals: 8u8\n}",
+    "previousAppMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 521305371115454630777313078196278615005808681476768470476773770972674002849field,\n  local_decimals: 8u8,\n  remote_decimals: 8u8\n}",
+    "previousReviewedAt": "2026-12-10",
+    "ownerSource": "https://explorer.provable.com/program/hyp_admin_warp_spyx_v2.aleo"
+  },
+  "qqqx": {
+    "source": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_qqqx_v2.aleo/mapping/app_metadata/true",
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1ek2qvcd293fq2qfqpy6qk4z75v3d5ams5xl22j0qc46h5cehxq8svqtacx,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 1510173827688109289033306209153935231550564743615513615862666687181167853171field,\n  local_decimals: 8u8,\n  remote_decimals: 8u8\n}",
+    "previousAppMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 1510173827688109289033306209153935231550564743615513615862666687181167853171field,\n  local_decimals: 8u8,\n  remote_decimals: 8u8\n}",
+    "previousReviewedAt": "2026-12-10",
+    "ownerSource": "https://explorer.provable.com/program/hyp_admin_warp_qqqx_v2.aleo"
+  }
+}

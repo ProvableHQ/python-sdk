@@ -42,8 +42,9 @@ def test_configured_connection_reports_sol_balance_in_status():
     assert solana_status.address == str(keypair.pubkey()) and solana_status.can_sign is True
     # SOL from getBalance; every SPL-collateral mint from the wallet's associated token account (uncreated → 0)
     assert solana_status.balances == {"solana/sol": 1_234, "solana/bat": 0, "solana/usdg": 0, "solana/zec": 0,
-                                       "solana/jitosol": 0, "solana/nvdax": 0}
-    assert fake.calls.count("get_balance") == 1 and fake.calls.count("get_account_info") == 5
+                                       "solana/jitosol": 0, "solana/nvdax": 0, "solana/paxg": 0, "solana/tslax": 0,
+                                       "solana/spyx": 0, "solana/qqqx": 0}
+    assert fake.calls.count("get_balance") == 1 and fake.calls.count("get_account_info") == 9
 
 
 def test_an_rpc_url_string_becomes_a_read_only_connection():

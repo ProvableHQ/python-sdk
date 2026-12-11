@@ -197,7 +197,7 @@ def render() -> str:
         "> GENERATED from SDK docstrings by `codegen/gen_context.py` — do not",
         "> edit by hand; edit the docstrings and regenerate.",
         "",
-        "Typed Python client that moves assets between Aleo, Ethereum, BSC, Arc, Base, Arbitrum and Solana",
+        "Typed Python client that moves assets between Aleo, Ethereum, HyperEVM, BSC, Arc, Base, Arbitrum and Solana",
         "over reviewed Hyperlane, Verulink, Circle xReserve and native-USDC CCTP deployments",
         "(`pip install aleo-bridge-sdk`, imports as `aleo_bridge`).",
         "MCP alternative: `python -m aleo_bridge.mcp` exposes the same lifecycle as",

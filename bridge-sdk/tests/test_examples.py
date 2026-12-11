@@ -192,10 +192,16 @@ ARC22_ROUTES = (
     'hyperlane:solana/zec->aleo/zec', 'hyperlane:aleo/zec->solana/zec',
     'hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane:aleo/jitosol->solana/jitosol',
     'hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane:aleo/nvdax->solana/nvdax',
+    'hyperlane:hyperevm/hype->aleo/hype', 'hyperlane:aleo/hype->hyperevm/hype',
+    'hyperlane:ethereum/paxg->aleo/paxg', 'hyperlane:aleo/paxg->ethereum/paxg',
+    'hyperlane:solana/paxg->aleo/paxg', 'hyperlane:aleo/paxg->solana/paxg',
+    'hyperlane:solana/tslax->aleo/tslax', 'hyperlane:aleo/tslax->solana/tslax',
+    'hyperlane:solana/spyx->aleo/spyx', 'hyperlane:aleo/spyx->solana/spyx',
+    'hyperlane:solana/qqqx->aleo/qqqx', 'hyperlane:aleo/qqqx->solana/qqqx',
 )
 
 
-def test_arc22_routes_are_the_fourteen_active_arc22_directions():
+def test_arc22_routes_are_the_twenty_six_active_arc22_directions():
     from aleo_bridge.registry import DEFAULT_REGISTRY
     module = importlib.import_module('bridge_arc22_hyperlane')
     assert module.ROUTES == ARC22_ROUTES
@@ -221,9 +227,10 @@ def test_arc22_example_quotes_or_submits_once_per_route(route_id, execute, monke
     assert call['route'] == route_id and call['amount'] == '0.0001' and call['recipient'] == 'destination'
     # only the chains the route touches get a connection; only the source chain gets a key
     constructed = module.Bridge.call_args.kwargs
-    assert ('ethereum' in constructed) == ('ethereum' in route_id) and ('solana' in constructed) == ('solana' in route_id)
-    for chain, cls in (('ethereum', module.Ethereum), ('solana', module.Solana)):
-        if chain in route_id:
+    assert set(constructed['evm']) == {chain for chain in ('ethereum', 'hyperevm') if f'{chain}/' in route_id}
+    assert (constructed['solana'] is not None) == ('solana/' in route_id)
+    for chain, cls in (('ethereum', module.Ethereum), ('hyperevm', module.Ethereum), ('solana', module.Solana)):
+        if f'{chain}/' in route_id:
             assert cls.call_args.kwargs['private_key'] == ('test-only-key' if execute and source_chain == chain else None)
     if execute:
         bridge.execute.assert_called_once()

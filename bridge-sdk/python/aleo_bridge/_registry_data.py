@@ -3,10 +3,14 @@ owner rotation at afc5601, registry version 2026-09-30.hyperlane-bat-usdg-zec.1)
 ``registry.py`` turns them into dataclasses. jitoSOL and NVDAx come from veil PR #231 at
 de7892293b5d125e9342085def3571a9d59bc6c1 (registry version 2026-12-04.hyperlane-nvdax.1).
 Aleo configuration owners were refreshed from app_metadata[true] on 2026-12-07.
+HYPE, PAXG, TSLAx, SPYx and QQQx come from veil PR #240 at a5a7f141a7086ef3748edd2e420c0633e54c546b
+(registry version 2026-12-10.hyperlane-set-b-admin-owners.1); their data is ``_set_b_deployments``.
 Every key keeps veil's camelCase spelling so the brief and veil tests stay the source of truth."""
 from __future__ import annotations
 
-REGISTRY_VERSION = "2026-12-07.hyperlane-owner-metadata.1"
+from ._set_b_deployments import SET_B_WARP_DEPLOYMENTS
+
+REGISTRY_VERSION = "2026-12-10.hyperlane-set-b-admin-owners.1"
 
 EVM_ADDRESS = "^0x[0-9a-fA-F]{40}$"
 SOLANA_ADDRESS = "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
@@ -25,7 +29,8 @@ CHAINS = [
      "protocolDomains": {"cctp": 6}},
     {"id": "arbitrum", "displayName": "Arbitrum", "family": "evm", "environment": "mainnet", "nativeCurrencySymbol": "ETH",
      "protocolDomains": {"cctp": 3}},
-    {"id": "hyperevm", "displayName": "HyperEVM", "family": "evm", "environment": "mainnet", "nativeCurrencySymbol": "HYPE"},
+    {"id": "hyperevm", "displayName": "HyperEVM", "family": "evm", "environment": "mainnet", "nativeCurrencySymbol": "HYPE",
+     "protocolDomains": {"hyperlane": 999}},
     {"id": "aleo-testnet", "displayName": "Aleo Testnet", "family": "aleo", "environment": "testnet", "nativeCurrencySymbol": "ALEO",
      "protocolDomains": {"xreserve": 10002, "hyperlane": 1617853565}},
     {"id": "sepolia", "displayName": "Ethereum Sepolia", "family": "evm", "environment": "testnet", "nativeCurrencySymbol": "ETH",
@@ -740,6 +745,23 @@ def _pair(protocol: str, environment: str, left: str, right: str, availability: 
     ]
 
 
+# Both directions of every set B leg. The Aleo owner of each is its hyp_admin_warp_<asset>_v2.aleo program.
+_SET_B_ROUTES: list[dict] = []
+for _deployment in SET_B_WARP_DEPLOYMENTS:
+    _key, _program = _deployment["key"], f"hyp_warp_token_{_deployment['key']}_v2.aleo"
+    for _leg in _deployment["legs"]:
+        _far, _args = f"{_leg['chainId']}/{_key}", ("active", f"{_deployment['symbol']}/aleo")
+        _SET_B_ROUTES.append(_route(f"hyperlane:{_far}->aleo/{_key}", "hyperlane", "mainnet", _far, f"aleo/{_key}", *_args,
+                                    {**_leg["metadata"], **ALEO_MAILBOX_METADATA}, _leg["source"]))
+        _SET_B_ROUTES.append(_route(
+            f"hyperlane:aleo/{_key}->{_far}", "hyperlane", "mainnet", f"aleo/{_key}", _far, *_args,
+            {**_leg["metadata"], **_aleo_hyperlane_placeholders(_program, _leg["domain"]), **_deployment["aleoMetadata"],
+             **_new_warp_route_aleo_remote_router(_program, _leg["domain"], _leg["recipient"], _leg["gas"]),
+             "aleoRemoteRouterReviewedAt": "2026-12-09", "aleoWithdrawalReviewedAt": "2026-12-09",
+             **({"aleoRemoteRouterSolanaAddress": _leg["metadata"]["warpProgramAddress"]} if _leg["chainId"] == "solana"
+                else {"aleoRemoteRouterEvmAddress": _leg["metadata"]["routerAddress"]}),
+             "aleoPlaceholderConfiguration": False}, _leg["source"]))
+
 ROUTES = [
     *_pair("xreserve", "mainnet", "ethereum/usdc", "aleo/usdcx", "active", "xreserve-usdcx-aleo", XRESERVE_MAINNET_METADATA),
     *_pair("xreserve", "testnet", "sepolia/usdc", "aleo-testnet/usdcx", "active", "xreserve-usdcx-aleo-testnet", XRESERVE_TESTNET_METADATA),
@@ -805,6 +827,7 @@ ROUTES = [
            {**SOLANA_NVDAX_METADATA, **_aleo_hyperlane_placeholders("hyp_warp_token_nvdax_v2.aleo", 1399811149),
             **ALEO_NVDAX_APP_METADATA, **ALEO_NVDAX_SOLANA_REMOTE_ROUTER,
             "aleoPlaceholderConfiguration": False, "aleoWithdrawalReviewedAt": "2026-12-04"}, NVDAX_PROGRAM_SOURCE),
+    *_SET_B_ROUTES,
     *_pair("hyperlane", "mainnet", "aleo/aleo", "ethereum/aleo", "metadata-required", "ALEO/aleo", ALEO_MAILBOX_METADATA),
     *_pair("hyperlane", "mainnet", "aleo/aleo", "solana/aleo", "metadata-required", "ALEO/aleo", ALEO_MAILBOX_METADATA),
     *_pair("hyperlane", "mainnet", "aleo/aleo", "base/aleo", "metadata-required", "ALEO/aleo", ALEO_MAILBOX_METADATA),
@@ -837,3 +860,17 @@ for _src, _dst in (("aleo", "bsc"), ("bsc", "aleo")):
     ROUTES.append(_route(f"verulink:{_src}/aleo->{_dst}/aleo", "verulink", "mainnet",
                          f"{_src}/aleo", f"{_dst}/aleo", "active", "verulink-aleo-bsc",
                          VERULINK_METADATA, VERULINK_SOURCE))
+
+for _deployment in SET_B_WARP_DEPLOYMENTS:
+    _key = _deployment["key"]
+    ASSETS.append({"id": f"aleo/{_key}", "key": _key, "chainId": "aleo", "symbol": _deployment["symbol"],
+                   "name": f"Hyperlane {_deployment['name']}", "decimals": _deployment["decimals"], "kind": "token",
+                   "locator": {"kind": "aleo-program", "value": f"hyp_warp_token_{_key}_v2.aleo",
+                               "tokenId": _deployment["programAddress"]},
+                   "addressValidationRegex": ALEO_ADDRESS,
+                   "privacy": {"kind": "arc22", "program": f"shield_arc22_{_key}.aleo"}})
+    for _leg in _deployment["legs"]:
+        ASSETS.append({"id": f"{_leg['chainId']}/{_key}", "key": _key, "chainId": _leg["chainId"],
+                       "symbol": _deployment["symbol"], "name": _deployment["name"], "decimals": _leg["decimals"],
+                       "kind": _leg["kind"], "locator": _leg["locator"],
+                       "addressValidationRegex": SOLANA_ADDRESS if _leg["chainId"] == "solana" else EVM_ADDRESS})
