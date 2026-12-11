@@ -18,7 +18,9 @@ MESSAGE_ID = "0xc7c2c763ef846ff1583d9222d8ecbfc56da2e0cdcc9a63bc4bde51467644794d
 ALEO_ORIGIN = ["hyperlane:aleo/eth->ethereum/eth", "hyperlane:aleo/wbtc->ethereum/wbtc", "hyperlane:aleo/usdt->ethereum/usdt",
                "hyperlane:aleo/sol->solana/sol", "hyperlane:aleo/bat->ethereum/bat", "hyperlane:aleo/usdg->ethereum/usdg",
                "hyperlane:aleo/bat->solana/bat", "hyperlane:aleo/usdg->solana/usdg", "hyperlane:aleo/zec->solana/zec",
-               "hyperlane:aleo/jitosol->solana/jitosol", "hyperlane:aleo/nvdax->solana/nvdax"]
+               "hyperlane:aleo/jitosol->solana/jitosol", "hyperlane:aleo/nvdax->solana/nvdax",
+               "hyperlane:aleo/hype->hyperevm/hype", "hyperlane:aleo/paxg->ethereum/paxg", "hyperlane:aleo/paxg->solana/paxg",
+               "hyperlane:aleo/tslax->solana/tslax", "hyperlane:aleo/spyx->solana/spyx", "hyperlane:aleo/qqqx->solana/qqqx"]
 
 
 def _route(live_bridge, route_id: str):

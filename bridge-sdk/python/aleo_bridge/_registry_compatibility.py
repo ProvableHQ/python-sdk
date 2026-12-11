@@ -25,7 +25,8 @@ PREVIOUS_VERSION = "2026-09-28.cctp-arc.1"
 PRE_VERULINK_VERSION = "2026-09-30.hyperlane-bat-usdg-zec.1"
 PRE_JITOSOL_NVDAX_VERSION = "2026-11-04.verulink-bsc.1"
 PRE_OWNER_METADATA_VERSION = "2026-12-04.hyperlane-nvdax.1"
-CURRENT_VERSION = "2026-12-07.hyperlane-owner-metadata.1"
+PRE_SET_B_VERSION = "2026-12-07.hyperlane-owner-metadata.1"
+CURRENT_VERSION = "2026-12-10.hyperlane-set-b-admin-owners.1"
 
 
 def route_fingerprint(registry: Registry, route_id: str) -> str:
@@ -38,6 +39,9 @@ def route_fingerprint(registry: Registry, route_id: str) -> str:
         # Sepolia's original deployment used Ethereum's Circle domain; it is now explicit.
         if chain["id"] == "sepolia" and route.protocol == "xreserve" and "xreserve" not in domains:
             domains["xreserve"] = 0
+        # HyperEVM gained its Hyperlane domain with HYPE; the discovery-only ALEO routes predate it.
+        if chain["id"] == "hyperevm" and route.deployment_id == "ALEO/aleo" and domains.get("hyperlane") == 999:
+            del domains["hyperlane"]
         chain["protocol_domains"] = {route.protocol: domains[route.protocol]} if route.protocol in domains else {}
         chains.append(chain)
     snapshot = {"route": asdict(route), "assets": [asdict(a) for a in assets], "chains": chains}
@@ -191,8 +195,17 @@ PRE_OWNER_METADATA_ROUTE_HASHES: dict[str, str] = {
     "hyperlane:aleo/nvdax->solana/nvdax": "72bc053a18cb2ca6f35231ed52d6a08a91a7dfe3b3f8ff85d98d5b9fd87c3d7e",
 }
 
+# Captured from Python SDK c94a74d before adding HYPE, PAXG, TSLAx, SPYx and QQQx: the two withdrawals
+# whose owner was corrected on 2026-12-07 carry their new fingerprints. Old plans cannot name the twelve new routes.
+PRE_SET_B_ROUTE_HASHES: dict[str, str] = {
+    **PRE_OWNER_METADATA_ROUTE_HASHES,
+    "hyperlane:aleo/jitosol->solana/jitosol": "bbad0d4844030b7145078acc2b7afcfc6ec3bd097732a071ed329985daf5595d",
+    "hyperlane:aleo/nvdax->solana/nvdax": "280f99a08dd744b96a2be8e509ce6a6bfb04e2d1c6a4c451893e04862fc0d358",
+}
+
 #: Every reviewed prior snapshot a newer registry still accepts unchanged routes from.
 KNOWN_ROUTE_HASHES: dict[str, dict[str, str]] = {
+    PRE_SET_B_VERSION: PRE_SET_B_ROUTE_HASHES,
     PRE_OWNER_METADATA_VERSION: PRE_OWNER_METADATA_ROUTE_HASHES,
     PRE_JITOSOL_NVDAX_VERSION: PRE_JITOSOL_NVDAX_ROUTE_HASHES,
     PRE_VERULINK_VERSION: PRE_VERULINK_ROUTE_HASHES,

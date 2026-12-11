@@ -29,6 +29,13 @@ ROUTES = [  # veil test/actions/aleoHyperlane.test.ts ROUTES (active four); amou
     # veil PR #231: jitoSOL / NVDAx
     ("aleo/jitosol", "hyperlane:aleo/jitosol->solana/jitosol", "hyp_warp_token_jitosol_v2.aleo", SOL_SYSTEM, 10**9),
     ("aleo/nvdax", "hyperlane:aleo/nvdax->solana/nvdax", "hyp_warp_token_nvdax_v2.aleo", SOL_SYSTEM, 10**8),
+    # veil PR #240: HYPE / PAXG / TSLAx / SPYx / QQQx (PAXG→Solana must fit Solana's 6 decimals)
+    ("aleo/hype", "hyperlane:aleo/hype->hyperevm/hype", "hyp_warp_token_hype_v2.aleo", EVM1, 10**18),
+    ("aleo/paxg", "hyperlane:aleo/paxg->ethereum/paxg", "hyp_warp_token_paxg_v2.aleo", EVM1, 10**18),
+    ("aleo/paxg", "hyperlane:aleo/paxg->solana/paxg", "hyp_warp_token_paxg_v2.aleo", SOL_SYSTEM, 10**12),
+    ("aleo/tslax", "hyperlane:aleo/tslax->solana/tslax", "hyp_warp_token_tslax_v2.aleo", SOL_SYSTEM, 10**8),
+    ("aleo/spyx", "hyperlane:aleo/spyx->solana/spyx", "hyp_warp_token_spyx_v2.aleo", SOL_SYSTEM, 10**8),
+    ("aleo/qqqx", "hyperlane:aleo/qqqx->solana/qqqx", "hyp_warp_token_qqqx_v2.aleo", SOL_SYSTEM, 10**8),
 ]
 
 
@@ -66,7 +73,7 @@ def test_pure_helpers():
 def test_outbound_route_and_common_shape(bridge, asset, route_id, program, recipient, amount):
     route = REG.route(route_id)
     assert route.meta_str("aleoRouterProgram") == program and route.active
-    if asset in ("aleo/bat", "aleo/usdg"):
+    if asset in ("aleo/bat", "aleo/usdg", "aleo/paxg"):
         # two active withdrawals per asset (Ethereum and Solana): the bare asset is ambiguous, the route id is not
         with pytest.raises(AmbiguousRouteError, match="pass the route"):
             bridge.hyperlane.outbound_route(asset)
