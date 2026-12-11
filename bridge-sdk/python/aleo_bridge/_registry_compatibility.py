@@ -24,7 +24,8 @@ LEGACY_VERSION = "2026-08-31.solana-deposits.1"
 PREVIOUS_VERSION = "2026-09-28.cctp-arc.1"
 PRE_VERULINK_VERSION = "2026-09-30.hyperlane-bat-usdg-zec.1"
 PRE_JITOSOL_NVDAX_VERSION = "2026-11-04.verulink-bsc.1"
-CURRENT_VERSION = "2026-12-04.hyperlane-nvdax.1"
+PRE_OWNER_METADATA_VERSION = "2026-12-04.hyperlane-nvdax.1"
+CURRENT_VERSION = "2026-12-07.hyperlane-owner-metadata.1"
 
 
 def route_fingerprint(registry: Registry, route_id: str) -> str:
@@ -181,8 +182,18 @@ PRE_JITOSOL_NVDAX_ROUTE_HASHES: dict[str, str] = {
     "verulink:bsc/aleo->aleo/aleo": "ed2bf33e47bd386285e4beb59530ada0be0aebc0799d7fa1668b1a8c3c819efd",
 }
 
+# Captured from Python SDK aa6541d before the Aleo route owner update.
+PRE_OWNER_METADATA_ROUTE_HASHES: dict[str, str] = {
+    **PRE_JITOSOL_NVDAX_ROUTE_HASHES,
+    "hyperlane:solana/jitosol->aleo/jitosol": "e209b8445fc6d0a442f891c2a6120023519e055a7dec128472c39ad7f286a90f",
+    "hyperlane:aleo/jitosol->solana/jitosol": "0bd4344583e93c0274bad1fb5ea4bc7d83f9b3881140bc3ba42154f65bf21062",
+    "hyperlane:solana/nvdax->aleo/nvdax": "2612cff495876317f91df62ddfdc774e3c54d3b53b85bb6f27ce02ca6b55bc14",
+    "hyperlane:aleo/nvdax->solana/nvdax": "72bc053a18cb2ca6f35231ed52d6a08a91a7dfe3b3f8ff85d98d5b9fd87c3d7e",
+}
+
 #: Every reviewed prior snapshot a newer registry still accepts unchanged routes from.
 KNOWN_ROUTE_HASHES: dict[str, dict[str, str]] = {
+    PRE_OWNER_METADATA_VERSION: PRE_OWNER_METADATA_ROUTE_HASHES,
     PRE_JITOSOL_NVDAX_VERSION: PRE_JITOSOL_NVDAX_ROUTE_HASHES,
     PRE_VERULINK_VERSION: PRE_VERULINK_ROUTE_HASHES,
     LEGACY_VERSION: LEGACY_ROUTE_HASHES,

@@ -20,7 +20,7 @@ MAILBOX = {
 
 
 def test_shape_and_version():
-    assert REG.version == "2026-12-04.hyperlane-nvdax.1"
+    assert REG.version == "2026-12-07.hyperlane-owner-metadata.1"
     assert len(REG.chains()) == 10 and len(REG.assets()) == 35
     assert len(REG.routes(include_unavailable=True)) == 46
     assert len(REG.routes()) == 46  # nothing is 'disabled' in this snapshot; metadata-required stays visible

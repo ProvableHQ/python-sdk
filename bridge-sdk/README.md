@@ -85,6 +85,12 @@ does not apply the multiplier Solana wallets use to display the token. Both are
 ARC-22 tokens on Aleo, so `shield` and `unshield` work for them too. A transfer
 is refused while either chain has the token or its route paused.
 
+The registry version is `2026-12-07.hyperlane-owner-metadata.1`. jitoSOL and NVDAx
+withdrawals use the Aleo configuration owners verified on 2026-12-07. Re-quote
+before a new withdrawal; outbound plans and prepared transactions from earlier
+registry versions cannot resume with stale owner metadata. Checkpoints for
+unchanged routes remain compatible.
+
 ## Public ALEO on BSC
 
 Verulink moves public native ALEO to BSC and returns wrapped ALEO to a public
