@@ -196,7 +196,8 @@ def test_november_checkpoints_keep_their_unchanged_routes(route_id):
 
 
 def test_november_snapshot_covers_exactly_the_routes_that_preceded_this_registry():
-    assert set(PRE_JITOSOL_NVDAX_ROUTE_HASHES) == {r.id for r in REG.routes(include_unavailable=True)} - set(NEW_ROUTES)
+    later = {r.id for r in REG.routes() if any(f"/{key}->" in r.id for key in ("hype", "paxg", "tslax", "spyx", "qqqx"))}
+    assert set(PRE_JITOSOL_NVDAX_ROUTE_HASHES) == {r.id for r in REG.routes(include_unavailable=True)} - set(NEW_ROUTES) - later
 
 
 @pytest.mark.parametrize("route_id", NEW_ROUTES)

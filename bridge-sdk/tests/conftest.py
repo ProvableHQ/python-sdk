@@ -266,6 +266,7 @@ def default_mappings() -> dict:
         "arc20_usdt.aleo": {"pause__": {}}, "arc20_sol.aleo": {"pause__": {}},
         "shield_arc22_bat.aleo": {"pause__": {}}, "shield_arc22_usdg.aleo": {"pause__": {}}, "shield_arc22_zec.aleo": {"pause__": {}},
         "shield_arc22_jitosol.aleo": {"pause__": {}}, "shield_arc22_nvdax.aleo": {"pause__": {}},
+        **{f"shield_arc22_{key}.aleo": {"pause__": {}} for key in ("hype", "paxg", "tslax", "spyx", "qqqx")},
         # every pause switch open, every far router enrolled (mainnet conventions as of 2026-10-30)
         "hyp_warp_token_eth_v2.aleo": _warp("pause", ETH_DOMAIN),
         "hyp_warp_token_wbtc_v2.aleo": _warp("pause", ETH_DOMAIN),
@@ -276,6 +277,9 @@ def default_mappings() -> dict:
         "hyp_warp_token_zec_v2.aleo": _warp("pause__", SOL_DOMAIN),
         "hyp_warp_token_jitosol_v2.aleo": _warp("pause__", SOL_DOMAIN),
         "hyp_warp_token_nvdax_v2.aleo": _warp("pause__", SOL_DOMAIN),
+        "hyp_warp_token_hype_v2.aleo": _warp("pause__", "999u32"),     # HyperEVM
+        "hyp_warp_token_paxg_v2.aleo": _warp("pause__", ETH_DOMAIN, SOL_DOMAIN),
+        **{f"hyp_warp_token_{key}_v2.aleo": _warp("pause__", SOL_DOMAIN) for key in ("tslax", "spyx", "qqqx")},
         # testnet xReserve programs declare the same conventions
         "test_usdcx_bridge_v2.aleo": {"paused": {}}, "test_usdcx_stablecoin.aleo": {"pause": {}},
     }

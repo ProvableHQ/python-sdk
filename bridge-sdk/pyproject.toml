@@ -1,7 +1,7 @@
 [project]
 name = "aleo-bridge-sdk"
 version = "0.9.1"
-description = "Bridge Aleo, Ethereum, BSC, Arc, Base, Arbitrum and Solana assets with Hyperlane, Verulink, Circle xReserve and CCTP"
+description = "Bridge Aleo, Ethereum, HyperEVM, BSC, Arc, Base, Arbitrum and Solana assets with Hyperlane, Verulink, Circle xReserve and CCTP"
 readme = "README.md"
 requires-python = ">=3.10"
 # PyNaCl is NOT optional: every Aleo-side execution goes through delegated proving

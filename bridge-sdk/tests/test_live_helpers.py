@@ -428,6 +428,10 @@ class LiveFakeBridge(FakeBridge):
     the fake keeps the harness honest (it may only call verbs that exist) without a second fake.
     """
 
+    def evm(self, chain_id):
+        self.eth.conn = self.ethereum        # the one fake EVM module and signer stand in for every EVM chain
+        return self.eth
+
     def quote(self, **kwargs):
         return lifecycle.quote(self, **kwargs)
 
@@ -488,7 +492,9 @@ def test_every_mainnet_route_is_covered_by_exactly_one_case():
     assert "hyperlane:aleo/sol->solana/sol" in by_case["aleo-hyperlane"]
     assert by_case["solana-hyperlane"] & active == {"hyperlane:solana/sol->aleo/sol", "hyperlane:solana/bat->aleo/bat",
                                                      "hyperlane:solana/usdg->aleo/usdg", "hyperlane:solana/zec->aleo/zec",
-                                                     "hyperlane:solana/jitosol->aleo/jitosol", "hyperlane:solana/nvdax->aleo/nvdax"}
+                                                     "hyperlane:solana/jitosol->aleo/jitosol", "hyperlane:solana/nvdax->aleo/nvdax",
+                                                     "hyperlane:solana/paxg->aleo/paxg", "hyperlane:solana/tslax->aleo/tslax",
+                                                     "hyperlane:solana/spyx->aleo/spyx", "hyperlane:solana/qqqx->aleo/qqqx"}
     assert by_case["evm-xreserve"] & active == {USDC_ROUTE, "xreserve:arc/usdc->aleo/usdcx"}
     assert by_case["aleo-xreserve"] & active == {"xreserve:aleo/usdcx->ethereum/usdc", "xreserve:aleo/usdcx->arc/usdc"}
 
@@ -966,7 +972,8 @@ def test_arc_base_and_arbitrum_rpc_urls_default_to_public_providers(monkeypatch)
     assert live_config.evm_chain_rpc_url("base") == "https://base-rpc.publicnode.com"
     assert live_config.evm_chain_rpc_url("arbitrum") == "https://arbitrum-one-rpc.publicnode.com"
     assert live_config.evm_chain_rpc_url("bsc") == "https://bsc-dataseed.bnbchain.org"
-    assert set(live_config.EVM_CHAIN_RPC_VARS) == set(live_config.DEFAULT_EVM_CHAIN_RPC_URL) == {"arc", "base", "arbitrum", "bsc"}
+    assert live_config.evm_chain_rpc_url("hyperevm") == "https://rpc.hyperliquid.xyz/evm"
+    assert set(live_config.EVM_CHAIN_RPC_VARS) == set(live_config.DEFAULT_EVM_CHAIN_RPC_URL) == {"arc", "base", "arbitrum", "bsc", "hyperevm"}
 
     monkeypatch.setenv("ARC_RPC_URL", "https://arc.example")
     monkeypatch.setenv("BRIDGE_LIVE_BASE_RPC_URL", "https://base.example")

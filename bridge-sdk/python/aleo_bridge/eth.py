@@ -961,11 +961,12 @@ class EthModule:
 
     def transfer_remote(self, asset: Any = None, recipient: str | None = None, *, amount: Any = None,
                         amount_atomic: int | None = None, plan: Plan | None = None) -> EvmCall[DispatchReceipt]:
-        """Send ETH, WBTC or USDT to Aleo through its Hyperlane Warp Route.
+        """Send ETH, WBTC, USDT, BAT, USDG or PAXG to Aleo through its Hyperlane Warp Route; HYPE leaves
+        HyperEVM the same way through ``bridge.evm("hyperevm")``.
 
         Re-quotes ``quoteTransferRemote`` at send time. Collateral routes approve exactly the
         quoted token amount only when the allowance is short (USDT: a non-zero allowance is
-        reset to 0 first). Native ETH sends amount + fee as ``msg.value``; collateral routes
+        reset to 0 first). Native ETH and HYPE send amount + fee as ``msg.value``; collateral routes
         send the fee only. Each hash is checkpointed before polling; a timeout returns a
         pending ``DispatchReceipt``. The message id comes from the Mailbox ``DispatchId`` log.
 

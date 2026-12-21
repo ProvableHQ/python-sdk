@@ -280,7 +280,7 @@ def _quote_plan(bridge, plan: Plan, secret_nonce: str | None) -> Quote:
         q = _module(bridge, "sol").quote_transfer_remote(plan=plan)
         return replace(q, plan=plan)
     if plan.protocol == "hyperlane" and family == "aleo":
-        gas = bridge.hyperlane.quote_gas_payment(resolved.route)       # by route: BAT/USDG leave Aleo two ways
+        gas = bridge.hyperlane.quote_gas_payment(resolved.route)       # by route: BAT/USDG/PAXG leave Aleo two ways
         fee = Fee(kind="protocol", chain_id=resolved.source_chain.id,
                   asset_id=_credits_asset_id(resolved.source_chain),
                   amount=format_decimal_amount(gas.payment_microcredits, 6), estimated=True)

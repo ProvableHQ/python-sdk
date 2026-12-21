@@ -3,12 +3,12 @@
 > GENERATED from SDK docstrings by `codegen/gen_context.py` — do not
 > edit by hand; edit the docstrings and regenerate.
 
-Typed Python client that moves assets between Aleo, Ethereum, BSC, Arc, Base, Arbitrum and Solana
+Typed Python client that moves assets between Aleo, Ethereum, HyperEVM, BSC, Arc, Base, Arbitrum and Solana
 over reviewed Hyperlane, Verulink, Circle xReserve and native-USDC CCTP deployments
 (`pip install aleo-bridge-sdk`, imports as `aleo_bridge`).
 MCP alternative: `python -m aleo_bridge.mcp` exposes the same lifecycle as
 tools; `aleo_bridge.agent.bridge_tools()` gives Claude-shape tool schemas.
-Registry version `2026-12-07.hyperlane-owner-metadata.1`.
+Registry version `2026-12-10.hyperlane-set-b-admin-owners.1`.
 CCTP supports Arc ↔ Ethereum/Base/Arbitrum. Pass `cctp={"speed": "fast",
 "forwarding": True, "max_fee": "0.1"}` to quote; execute the returned plan to retain its ceiling.
 Use `Bridge(..., evm={"arc": Ethereum(...), "base": Ethereum(...)})` for route-selected connections.
@@ -323,15 +323,15 @@ apply here too — these are the same broadcasts, just one leg at a time.
 
 ### `hyperlane.transfer_remote(self, asset: 'Any', recipient: 'str', *, amount: 'Any' = None, amount_atomic: 'int | None' = None, as_signer: 'bool' = False, gas_payment_microcredits: 'int | None' = None) -> 'AleoCall[DispatchReceipt]'`
 
-Withdraw an Aleo warp asset to Ethereum/Solana. ``asset`` is an asset ref (``"aleo/eth"``), or — for
-BAT and USDG, which leave Aleo towards both Ethereum and Solana — the ``Route`` or its id
+Withdraw an Aleo warp asset to Ethereum, HyperEVM or Solana. ``asset`` is an asset ref (``"aleo/eth"``), or — for
+BAT, USDG and PAXG, which leave Aleo towards both Ethereum and Solana — the ``Route`` or its id
 (``"hyperlane:aleo/bat->solana/bat"``). Quotes the IGP payment now unless pinned; the
 lifecycle layer (plan 4) re-quotes at the last responsible moment by calling this again.
 
 ### `hyperlane.quote_gas_payment(self, asset: 'Any') -> 'GasQuote'`
 
 Live relayer payment for the route (the exact u64 the hook asserts); quote right before proving.
-``asset`` is an asset ref, a ``Route`` or a route id (BAT/USDG need the route: two destinations).
+``asset`` is an asset ref, a ``Route`` or a route id (BAT/USDG/PAXG need the route: two destinations).
 
 ### `xreserve.burn(self, recipient: 'str', *, amount: 'Any' = None, amount_atomic: 'int | None' = None, mode: 'str' = 'private', record: 'str | None' = None, compliance_proofs: 'ComplianceProofs' = None, merkle_proof: 'str | None' = None, route: 'Route | None' = None) -> 'AleoCall[BurnReceipt]'`
 
@@ -385,11 +385,12 @@ the list.
 
 ### `eth.transfer_remote(self, asset: 'Any' = None, recipient: 'str | None' = None, *, amount: 'Any' = None, amount_atomic: 'int | None' = None, plan: 'Plan | None' = None) -> 'EvmCall[DispatchReceipt]'`
 
-Send ETH, WBTC or USDT to Aleo through its Hyperlane Warp Route.
+Send ETH, WBTC, USDT, BAT, USDG or PAXG to Aleo through its Hyperlane Warp Route; HYPE leaves
+HyperEVM the same way through ``bridge.evm("hyperevm")``.
 
 Re-quotes ``quoteTransferRemote`` at send time. Collateral routes approve exactly the
 quoted token amount only when the allowance is short (USDT: a non-zero allowance is
-reset to 0 first). Native ETH sends amount + fee as ``msg.value``; collateral routes
+reset to 0 first). Native ETH and HYPE send amount + fee as ``msg.value``; collateral routes
 send the fee only. Each hash is checkpointed before polling; a timeout returns a
 pending ``DispatchReceipt``. The message id comes from the Mailbox ``DispatchId`` log.
 
@@ -429,7 +430,7 @@ amount, and is validated against the live registry. It is mutually exclusive wit
 
 ### `sol.transfer_remote(self, recipient: 'str | None' = None, *, amount: 'str | None' = None, amount_atomic: 'int | None' = None, plan: 'Plan | None' = None, asset: 'Any' = None) -> 'SolCall[DispatchReceipt]'`
 
-Send SOL or an SPL-collateral token (BAT, USDG, ZEC, jitoSOL, NVDAx) to an Aleo address over its Hyperlane warp
+Send SOL or an SPL-collateral token (BAT, USDG, ZEC, jitoSOL, NVDAx, PAXG, TSLAx, SPYx, QQQx) to an Aleo address over its Hyperlane warp
 route (spec §6). ``asset`` defaults to ``"solana/sol"``.
 
 Returns a :class:`SolCall`: ``build()`` previews the partially signed transaction,
@@ -488,6 +489,18 @@ tolerated, so re-stating the plan's own amount is harmless). Without a plan, ``r
 | `hyperlane:aleo/jitosol->solana/jitosol` | hyperlane | mainnet | active |
 | `hyperlane:solana/nvdax->aleo/nvdax` | hyperlane | mainnet | active |
 | `hyperlane:aleo/nvdax->solana/nvdax` | hyperlane | mainnet | active |
+| `hyperlane:hyperevm/hype->aleo/hype` | hyperlane | mainnet | active |
+| `hyperlane:aleo/hype->hyperevm/hype` | hyperlane | mainnet | active |
+| `hyperlane:ethereum/paxg->aleo/paxg` | hyperlane | mainnet | active |
+| `hyperlane:aleo/paxg->ethereum/paxg` | hyperlane | mainnet | active |
+| `hyperlane:solana/paxg->aleo/paxg` | hyperlane | mainnet | active |
+| `hyperlane:aleo/paxg->solana/paxg` | hyperlane | mainnet | active |
+| `hyperlane:solana/tslax->aleo/tslax` | hyperlane | mainnet | active |
+| `hyperlane:aleo/tslax->solana/tslax` | hyperlane | mainnet | active |
+| `hyperlane:solana/spyx->aleo/spyx` | hyperlane | mainnet | active |
+| `hyperlane:aleo/spyx->solana/spyx` | hyperlane | mainnet | active |
+| `hyperlane:solana/qqqx->aleo/qqqx` | hyperlane | mainnet | active |
+| `hyperlane:aleo/qqqx->solana/qqqx` | hyperlane | mainnet | active |
 | `hyperlane:aleo/aleo->ethereum/aleo` | hyperlane | mainnet | metadata-required |
 | `hyperlane:ethereum/aleo->aleo/aleo` | hyperlane | mainnet | metadata-required |
 | `hyperlane:aleo/aleo->solana/aleo` | hyperlane | mainnet | metadata-required |
