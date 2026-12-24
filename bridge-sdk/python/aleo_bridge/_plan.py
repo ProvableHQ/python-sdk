@@ -35,8 +35,8 @@ def build_plan(registry: Registry, route: Route, *, amount_atomic: int, recipien
     private_deposit = (route.protocol == "hyperlane" and mint_mode == "private"
                        and registry.chain(destination.chain_id).family == "aleo")
     if private_deposit:
-        from ._private_registry import reviewed_route
-        reviewed_route(registry, route)
+        from ._private_hyperlane import private_mint_metadata
+        private_mint_metadata(registry, route)
         if not commitment_hex:
             raise BridgeError("Private Hyperlane mint_mode requires commitment_hex")
     if mint_mode != "public" and route.protocol != "xreserve" and not private_deposit:

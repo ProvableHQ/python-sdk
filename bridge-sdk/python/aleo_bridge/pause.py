@@ -117,6 +117,24 @@ def read_aleo_flag(bridge: Any, *, chain_id: str, side: str, program: str, mappi
     return PauseSwitch(chain_id, side, program, switch, "paused" if value == "true" else "open", value)
 
 
+def read_aleo_bridge_pause(bridge: Any, *, chain_id: str, side: str, program: str, mapping: str = "bridge_pause",
+                           key: str = "true", sleep: Callable[[float], None] = time.sleep) -> PauseSwitch:
+    """Directional ``[inbound_paused, outbound_paused]`` mapping on upgraded Hyperlane warps."""
+    switch = f"{mapping}[{key}]"
+    try:
+        value = _aleo_mapping_value(bridge, program, mapping, key, sleep)
+    except ReadFailed as exc:
+        return PauseSwitch(chain_id, side, program, switch, "unknown", str(exc))
+    if value is None:
+        return PauseSwitch(chain_id, side, program, switch, "open", None)
+    compact = "".join(value.split())
+    if compact not in ("[false,false]", "[false,true]", "[true,false]", "[true,true]"):
+        raise ConfigurationError(f"{program}.{switch} expected [boolean; 2], got {value!r}")
+    inbound_paused, outbound_paused = (part == "true" for part in compact[1:-1].split(","))
+    paused = inbound_paused if side == "destination" else outbound_paused
+    return PauseSwitch(chain_id, side, program, switch, "paused" if paused else "open", value)
+
+
 def read_aleo_remote_router(bridge: Any, *, chain_id: str, side: str, program: str, domain: int,
                             sleep: Callable[[float], None] = time.sleep) -> PauseSwitch:
     """The warp program's enrolled router for *domain*; a missing entry means the operator un-enrolled the route."""
@@ -318,9 +336,6 @@ class PauseReader:
                 out.append(PauseSwitch(asset.chain_id, side, program, switch, state, value))
             return out
         if route.protocol == "hyperlane":
-            if route.metadata.get("privateHyperlane"):
-                from ._private_registry import PRIVATE_HYPERLANE_REGISTRY
-                asset = PRIVATE_HYPERLANE_REGISTRY.asset(asset.id)
             program = asset.locator.value if asset.locator is not None else route.meta_str("aleoRouterProgram")
             convention = declared_pause_mapping(bridge, program, sleep=self._sleep)
             if convention is None:
@@ -330,6 +345,14 @@ class PauseReader:
                                       mapping=convention[0], key=convention[1], sleep=self._sleep))
             out.append(read_aleo_remote_router(bridge, chain_id=asset.chain_id, side=side, program=program,
                                                domain=far_chain.protocol_domains["hyperlane"], sleep=self._sleep))
+            if (route.metadata.get("aleoPrivateTransferPauseMapping")
+                    or route.metadata.get("privateMintAbi") == "claim_private_v1"):
+                pause_mapping = str(route.metadata.get("aleoPrivateTransferPauseMapping") or "bridge_pause")
+                pause_key = str(route.metadata.get("aleoPrivateTransferPauseKey") or "true")
+                if pause_mapping in _declared_mappings(bridge, program, self._sleep):
+                    out.append(read_aleo_bridge_pause(
+                        bridge, chain_id=asset.chain_id, side=side, program=program,
+                        mapping=pause_mapping, key=pause_key, sleep=self._sleep))
             if asset.privacy is not None:                      # the ARC-20 / shield ARC-22 token the warp mints and burns
                 token = declared_pause_mapping(bridge, asset.privacy.program, sleep=self._sleep)
                 if token is not None:
@@ -388,6 +411,6 @@ class PauseReader:
         return PauseStatus(route.id, tuple(switches))
 
 
-__all__ = ["BACKOFF_SECONDS", "IMMEDIATE_RETRIES", "PauseReader", "ReadFailed", "SIDES", "read_aleo_flag",
-           "read_aleo_remote_router", "read_evm_paused", "read_mailbox_hook_pauses", "read_mailbox_ism_pauses",
-           "read_solana_remote_router", "read_with_retry", "rotate"]
+__all__ = ["BACKOFF_SECONDS", "IMMEDIATE_RETRIES", "PauseReader", "ReadFailed", "SIDES", "read_aleo_bridge_pause",
+           "read_aleo_flag", "read_aleo_remote_router", "read_evm_paused", "read_mailbox_hook_pauses",
+           "read_mailbox_ism_pauses", "read_solana_remote_router", "read_with_retry", "rotate"]

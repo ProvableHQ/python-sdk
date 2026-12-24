@@ -320,9 +320,12 @@ def test_privacy_conversions_use_the_arc22_token_and_the_shared_freezelist(bridg
 
 # ── saved plans and checkpoints ──
 
+MIGRATED_USDT = {"hyperlane:ethereum/usdt->aleo/usdt", "hyperlane:aleo/usdt->ethereum/usdt"}
+
+
 @pytest.mark.parametrize("route_id", sorted(PRE_SET_B_ROUTE_HASHES))
 def test_december_7_checkpoints_keep_their_unchanged_routes(route_id):
-    assert is_registry_version_compatible(REG, PRE_SET_B_VERSION, route_id)
+    assert is_registry_version_compatible(REG, PRE_SET_B_VERSION, route_id) is (route_id not in MIGRATED_USDT)
 
 
 def test_december_7_snapshot_covers_exactly_the_routes_that_preceded_this_registry():

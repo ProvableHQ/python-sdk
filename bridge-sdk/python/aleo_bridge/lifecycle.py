@@ -87,9 +87,7 @@ def resolve_route(registry: Registry, plan: Plan) -> ResolvedRoute:
             f"Plan route {plan.route_id} does not match the configured registry "
             "(protocol or asset pair differs). Re-run quote().")
     if route.protocol == "hyperlane":
-        private_hl.validate_plan(registry, route, plan)
-        if private_hl.inbound(plan) or plan.private_transfer:
-            route = private_hl.reviewed_route(registry, route)
+        private_hl.validate_plan(registry, route, plan, require_quoted=False)
     source = registry.asset(route.source_asset_id)
     destination = registry.asset(route.destination_asset_id)
     return ResolvedRoute(route, source, destination,
@@ -185,7 +183,7 @@ def prepare(registry: Registry, *, source_chain: str | None = None, source_asset
     if private_transfer:
         if route.protocol != "hyperlane" or registry.chain(src.chain_id).family != "aleo":
             raise ConfigurationError("private_transfer requires a Hyperlane withdrawal from Aleo")
-        route = private_hl.reviewed_route(registry, route)
+        private_hl.private_transfer_metadata(registry, route)
     if mint_mode not in MINT_MODES:
         raise ConfigurationError(f"mint_mode must be one of {MINT_MODES}, got {mint_mode!r}")
     if mint_mode != "public" and dst_chain.family != "aleo":
@@ -291,15 +289,13 @@ def quote(bridge, *, source_chain: str | None = None, source_asset: str | None =
 
 
 def _quote_plan(bridge, plan: Plan, secret_nonce: str | None) -> Quote:
-    if plan.private_transfer:
-        route = private_hl.reviewed_route(bridge.registry, bridge.registry.route(plan.route_id))
-        _require_unpaused(bridge, route)
-        return private_hl.quote_withdrawal(bridge, route, plan)
     resolved = resolve_route(bridge.registry, plan)
-    if private_hl.inbound(plan):
-        private_hl.bind_deposit(bridge, resolved.route, plan)
     _require_active(resolved.route)
     _require_unpaused(bridge, resolved.route)
+    if plan.private_transfer:
+        return private_hl.quote_withdrawal(bridge, resolved.route, plan)
+    if private_hl.inbound(plan):
+        private_hl.bind_deposit(bridge, resolved.route, plan)
     family = resolved.source_chain.family
 
     if plan.protocol == "cctp":
@@ -571,8 +567,6 @@ def _run_aleo_leg(bridge, plan: Plan, call, *, proving: str, emit: _Emitter,
                   extra_state: dict[str, Any], fee_record: Any = None) -> Receipt:
     """Invariant 3: prove → checkpoint the exact transaction → broadcast → checkpoint the id."""
     prepared = _prepare_aleo(call, proving, fee_record)
-    if plan.private_transfer:
-        private_hl.validate_withdrawal(bridge, plan, prepared.serialized, prepared.transaction_id)
     emit(Receipt(id=prepared.transaction_id, protocol=plan.protocol,
                  status=Status.SOURCE_SUBMISSION_PENDING,
                  protocol_state={"routeId": plan.route_id, "preparedTransaction": prepared.serialized,
@@ -744,16 +738,10 @@ def execute(bridge, plan: Plan, *, on_checkpoint: Callable | None = None, provin
     if plan.protocol == "hyperlane" and family == "aleo":
         _assert_sender(plan, _connected_aleo_address(bridge), family="aleo")
         if plan.private_transfer:
-            if mode not in (None, "private") or gas_payment_microcredits is not None:
-                raise ConfigurationError("Private Hyperlane execution requires the exact quoted dispatch fee and mode")
-            call = private_hl.withdrawal_call(bridge, resolved.route, plan, record, dispatch_record, merkle_proof, fee_record)
-            assert plan.amount_out is not None
-            net = parse_decimal_amount(plan.amount_out, resolved.destination_asset.decimals)
-            verification = _delivery_verification(bridge, plan, resolved, expected_atomic=net)
-            receipt = _run_aleo_leg(bridge, plan, call, proving=proving, emit=emit,
-                                    extra_state=verification, fee_record=fee_record)
-            emit.finalize()
-            return to_progress(plan, receipt)
+            return private_hl.execute_private_withdrawal(
+                bridge, plan, resolved, mode=mode, gas_payment_microcredits=gas_payment_microcredits,
+                record=record, dispatch_record=dispatch_record, merkle_proof=merkle_proof,
+                fee_record=fee_record, proving=proving, emit=emit)
         as_signer = _aleo_hyperlane_mode(mode)
         verification = _delivery_verification(bridge, plan, resolved)
         gas = gas_payment_microcredits
@@ -1407,20 +1395,6 @@ def _apply_destination_overlay(resolved: ResolvedRoute, cp: Checkpoint, receipt:
     return receipt
 
 
-def _private_receipt(cp: Checkpoint, resolved: ResolvedRoute) -> Receipt:
-    receipt = Receipt(cp.receipt_id, "hyperlane", Status.DELIVERY_PENDING,
-                      source_tx_id=(cp.source or {}).get("transactionId"),
-                      protocol_state={"routeId": resolved.route.id})
-    destination = cp.destination or {}
-    if destination.get("partialClaimTxId") and not destination.get("preparedTransaction"):
-        receipt = receipt.replace(destination_tx_id=destination["partialClaimTxId"],
-                                  status=Status.DESTINATION_CONFIRMING)
-    if destination.get("preparedTransaction"):
-        if destination.get("preparedClaimAmountAtomic"):
-            receipt.protocol_state["preparedClaimAmountAtomic"] = destination["preparedClaimAmountAtomic"]
-    return _apply_destination_overlay(resolved, cp, receipt)
-
-
 def progress_from_checkpoint(registry: Registry, checkpoint) -> Progress:
     """Pure, fully offline reconstruction of a checkpoint's ``Progress`` — no network, no signing.
 
@@ -1448,12 +1422,13 @@ def progress_from_checkpoint(registry: Registry, checkpoint) -> Progress:
         raise CheckpointInvalidError(
             f"Bridge checkpoint route {cp.route.get('id')} does not match the prepared route {plan.route_id}")
     resolved = resolve_route(registry, plan)
-    if private_hl.inbound(plan) and (cp.destination or not cp.source):
-        return to_progress(plan, _private_receipt(cp, resolved))
     try:
-        verification = _verification_from_delivery(cp.delivery_verification or {})
-        receipt = _reconstruct_source_receipt(plan, resolved, cp, verification)
-        receipt = _apply_destination_overlay(resolved, cp, receipt)
+        if private_hl.inbound(plan) and (cp.destination or not cp.source):
+            receipt = private_hl.private_receipt(cp, resolved)
+        else:
+            verification = _verification_from_delivery(cp.delivery_verification or {})
+            receipt = _reconstruct_source_receipt(plan, resolved, cp, verification)
+            receipt = _apply_destination_overlay(resolved, cp, receipt)
     except BridgeError as exc:
         receipt = Receipt(id=cp.receipt_id, protocol=plan.protocol, status=Status.FAILED,
                           protocol_state={"routeId": plan.route_id, "sourceError": str(exc)})
@@ -1492,13 +1467,8 @@ def recover(bridge, checkpoint, *, approval_replacement=None, destination_tx_id:
     verification = _verification_from_delivery(cp.delivery_verification or {})
 
     if private_hl.inbound(plan):
-        receipt = _private_receipt(cp, resolved)
-        if destination_tx_id:
-            if cp.destination and receipt.destination_tx_id != destination_tx_id:
-                raise CheckpointInvalidError("Conflicting private Hyperlane claim identifiers")
-            receipt = receipt.replace(status=Status.DESTINATION_CONFIRMING, destination_tx_id=destination_tx_id)
-        observed = private_hl.claim_status(bridge, plan, resolved.route, receipt)
-        if observed is not receipt or cp.destination or destination_tx_id or not cp.source:
+        observed = private_hl.recover_private_claim(bridge, plan, resolved, cp, destination_tx_id=destination_tx_id)
+        if observed is not None:
             return _finish(bridge, plan, observed, cp.id)
     if destination_tx_id is not None and plan.protocol != "verulink":
         raise ConfigurationError("destination_tx_id is only supported for Verulink")
@@ -1516,6 +1486,9 @@ def recover(bridge, checkpoint, *, approval_replacement=None, destination_tx_id:
     if src.family in ("aleo", "solana"):
         receipt = _reconstruct_source_receipt(plan, resolved, cp, verification)
         if receipt.status is Status.SOURCE_SUBMISSION_PENDING:
+            if plan.private_transfer:
+                receipt = private_hl.recover_prepared_withdrawal(bridge, plan, receipt)
+                return _finish(bridge, plan, receipt, cp.id)
             return to_progress(plan, receipt)          # Aleo prepared, unbroadcast: no network read
         receipt = get_status(bridge, plan, receipt)
         return _finish(bridge, plan, receipt, cp.id)
@@ -1663,7 +1636,7 @@ def resume(bridge, progress: Progress, *, on_checkpoint: Callable | None = None,
                 "between proving and broadcast, or start the transfer over if none exists.")
         tx_id = _assert_prepared_id(serialized, receipt.id)
         if plan.private_transfer:
-            private_hl.validate_withdrawal(bridge, plan, serialized, tx_id)
+            return private_hl.resume_private_withdrawal(bridge, plan, receipt, serialized=serialized, tx_id=tx_id, emit=emit)
         submit_serialized(bridge, serialized, tx_id)
         new_state: dict[str, Any] = {"routeId": plan.route_id}
         for key in ("destinationBalanceBeforeAtomic", "expectedDestinationIncreaseAtomic"):
@@ -1740,47 +1713,6 @@ def resume(bridge, progress: Progress, *, on_checkpoint: Callable | None = None,
 
 # ── complete ──────────────────────────────────────────────────────────────────
 
-def _complete_private(bridge, plan: Plan, receipt: Receipt, route: Route, nonce: str | None, proof: str | None,
-                      proving: str, on_checkpoint: Callable | None) -> Progress:
-    if receipt.status != Status.DESTINATION_ACTION_REQUIRED or (receipt.next_action or {}).get("kind") != private_hl.CLAIM:
-        raise NotResumableError("Expected an actionable private Hyperlane claim")
-    observed = private_hl.claim_status(bridge, plan, route, receipt)
-    if observed.status != Status.DESTINATION_ACTION_REQUIRED:
-        return to_progress(plan, observed)
-    state = dict(observed.protocol_state)
-    balance = int(state.get("remainingClaimableAtomic", 0))
-    if not balance or observed is receipt:
-        raise NotResumableError("No private Hyperlane balance to claim")
-    serialized = state.get("preparedDestinationTransaction")
-    tx_id = observed.id
-    if serialized:
-        if receipt.protocol_state.get("remainingClaimableAtomic") not in (None, str(balance)):
-            raise NotResumableError("Balance changed. Recover the saved claim before rebroadcast")
-    else:
-        call = private_hl.claim_call(bridge, route, plan, balance, nonce, proof)
-        prepared = _prepare_aleo(call, proving)
-        serialized, tx_id = prepared.serialized, prepared.transaction_id
-    private_hl.validate_claim(serialized, tx_id, route, plan)
-    emit = _Emitter(bridge, plan, on_checkpoint)
-    emit.supersede(receipt.id)
-    state.pop("partialClaimTxId", None)
-    if not state.get("preparedDestinationTransaction"):
-        state["preparedClaimAmountAtomic"] = str(min(balance, parse_decimal_amount(
-            plan.amount, bridge.registry.asset(plan.destination_asset_id).decimals)))
-    pending = observed.replace(id=tx_id, protocol_state={**state, "preparedDestinationTransaction": serialized})
-    emit(pending)
-    try:
-        submit_serialized(bridge, serialized, tx_id)
-    except Exception as exc:
-        raise private_hl.PrivateHyperlaneSubmissionError(create_checkpoint(plan, pending, bridge.registry)) from exc
-    submitted = pending.replace(status=Status.DESTINATION_CONFIRMING, next_action=None, destination_tx_id=tx_id)
-    try:
-        emit(submitted)
-        emit.finalize()
-    except Exception as exc:
-        raise private_hl.PrivateHyperlaneSubmissionError(create_checkpoint(plan, submitted, bridge.registry)) from exc
-    return to_progress(plan, submitted)
-
 
 def complete(bridge, progress: Progress, *, secret_nonce: str | None = None,
              on_checkpoint: Callable | None = None, proving: str = "delegate", manual_mint: bool = False,
@@ -1842,7 +1774,7 @@ def complete(bridge, progress: Progress, *, secret_nonce: str | None = None,
     _require_unpaused(bridge, resolved.route, sides=("destination",))
     _check_receipt(plan, receipt)
     if private_hl.inbound(plan):
-        return _complete_private(bridge, plan, receipt, resolved.route, secret_nonce, merkle_proof, proving, on_checkpoint)
+        return private_hl.complete_private_claim(bridge, plan, receipt, resolved.route, secret_nonce, merkle_proof, proving, on_checkpoint)
     action = receipt.next_action or {}
     if (receipt.status is not Status.DESTINATION_ACTION_REQUIRED
             or action.get("kind") != "xreserve-private-mint"

@@ -18,7 +18,7 @@ MAILBOX_STATE = ("{ default_hook: aleo194tz0jmyq8rd9htvnqppqw4jqerk2p2zd8plzn3sx
 ROUTES = [  # veil test/actions/aleoHyperlane.test.ts ROUTES (active four); amount "1" in source decimals
     ("aleo/eth", "hyperlane:aleo/eth->ethereum/eth", "hyp_warp_token_eth_v2.aleo", EVM1, 10**18),
     ("aleo/wbtc", "hyperlane:aleo/wbtc->ethereum/wbtc", "hyp_warp_token_wbtc_v2.aleo", EVM1, 10**8),
-    ("aleo/usdt", "hyperlane:aleo/usdt->ethereum/usdt", "hyp_warp_token_usdt_v2.aleo", EVM1, 10**6),
+    ("aleo/usdt", "hyperlane:aleo/usdt->ethereum/usdt", "hyp_warp_token_usdt_v3.aleo", EVM1, 10**6),
     ("aleo/sol", "hyperlane:aleo/sol->solana/sol", "hyp_warp_token_sol_v2.aleo", SOL_SYSTEM, 10**9),
     # veil PR #169: BAT / USDG / ZEC (BAT→Solana must fit Solana's 8 decimals: 10**10 atomic = 0.00000001 BAT)
     ("aleo/bat", "hyperlane:aleo/bat->ethereum/bat", "hyp_warp_token_bat_v2.aleo", EVM1, 10**18),
@@ -120,10 +120,10 @@ def test_wbtc_inputs_match_veil_vector(bridge):
 
 def test_usdt_inputs_match_veil_vector(bridge):
     inputs = _inputs(bridge, "hyperlane:aleo/usdt->ethereum/usdt", EVM1, 10**6)
-    assert inputs[0] == ("{ token_type: 1u8, token_owner: aleo1l3gwacmjruxryy9c7c4fn0acyzprf29hucrvthw7f63lpyhd5y9srydq8z, "
+    assert inputs[0] == ("{ token_type: 1u8, token_owner: aleo1uq6qflrmqpmzj4wexqfvfsahdsenfvhzpeffhv08hwqmraxzt59sw3krpa, "
                          "ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc, "
                          "hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc, "
-                         "token_id: 8295938150000417034830036849466229528602563851235385582732969109393809606969field, "
+                         "token_id: 291271808523241830038895555606968818070777308163168944418747769605774944178field, "
                          "local_decimals: 6u8, remote_decimals: 18u8 }")
     assert inputs[2] == ("{ domain: 1u32, recipient: [0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, "
                          "60u8, 32u8, 100u8, 215u8, 142u8, 69u8, 120u8, 232u8, 249u8, 54u8, 227u8, 219u8, 66u8, 174u8, "

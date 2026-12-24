@@ -20,7 +20,7 @@ MAILBOX = {
 
 
 def test_shape_and_version():
-    assert REG.version == "2026-12-10.hyperlane-set-b-admin-owners.1"
+    assert REG.version == "2026-12-23.hyperlane-private-mainnet.1"
     assert len(REG.chains()) == 10 and len(REG.assets()) == 46
     assert len(REG.routes(include_unavailable=True)) == 58
     assert len(REG.routes()) == 58  # nothing is 'disabled' in this snapshot; metadata-required stays visible
@@ -144,7 +144,7 @@ def test_aleo_origin_withdrawals_are_active_and_pinned():
     assert all(r.metadata["aleoWithdrawalReviewedAt"] == "2026-08-26" for r in routes)
     assert all(r.metadata["aleoHookManagerProgram"] == "hyp_hook_manager.aleo" for r in routes)
     assert [r.metadata["aleoRouterProgram"] for r in routes] == [
-        "hyp_warp_token_eth_v2.aleo", "hyp_warp_token_wbtc_v2.aleo", "hyp_warp_token_usdt_v2.aleo", "hyp_warp_token_sol_v2.aleo"]
+        "hyp_warp_token_eth_v2.aleo", "hyp_warp_token_wbtc_v2.aleo", "hyp_warp_token_usdt_v3.aleo", "hyp_warp_token_sol_v2.aleo"]
     for r in routes:
         m = r.metadata
         assert m["aleoAppMetadataVerified"] is True and m["aleoRemoteRouterVerified"] is True
@@ -184,9 +184,9 @@ def test_eth_wbtc_usdt_sol_metadata_literals():
     assert wbtc["aleoAppMetadataReviewedAt"] == wbtc["aleoRemoteRouterReviewedAt"] == "2026-08-17"
 
     usdt = REG.route("hyperlane:aleo/usdt->ethereum/usdt").metadata
-    assert usdt["aleoTokenOwner"] == "aleo1l3gwacmjruxryy9c7c4fn0acyzprf29hucrvthw7f63lpyhd5y9srydq8z"
-    assert usdt["aleoTokenId"] == "8295938150000417034830036849466229528602563851235385582732969109393809606969field"
-    assert (usdt["aleoLocalDecimals"], usdt["aleoRemoteDecimals"], usdt["aleoProgramEdition"], usdt["aleoScale"]) == (6, 18, 1, "1000000000000")
+    assert usdt["aleoTokenOwner"] == "aleo1uq6qflrmqpmzj4wexqfvfsahdsenfvhzpeffhv08hwqmraxzt59sw3krpa"
+    assert usdt["aleoTokenId"] == "291271808523241830038895555606968818070777308163168944418747769605774944178field"
+    assert (usdt["aleoLocalDecimals"], usdt["aleoRemoteDecimals"], usdt["aleoProgramEdition"], usdt["aleoScale"]) == (6, 18, 0, "1000000000000")
     assert usdt["aleoRemoteRouterRecipient"] == "[0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 60u8, 32u8, 100u8, 215u8, 142u8, 69u8, 120u8, 232u8, 249u8, 54u8, 227u8, 219u8, 66u8, 174u8, 240u8, 68u8, 227u8, 63u8, 191u8, 49u8]"
     assert usdt["aleoRemoteRouterGas"] == "68000" and usdt["aleoSampleTransferDestinationDomain"] == 56
     assert usdt["aleoSampleTransferSource"] == "https://explorer.provable.com/transaction/at19caeeee8v3xc4kfwen4tx89f0tnggrpjp0anrhq2ca3y82xr9q8qyz8a9r"

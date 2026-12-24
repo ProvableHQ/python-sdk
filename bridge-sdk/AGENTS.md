@@ -8,7 +8,7 @@ over reviewed Hyperlane, Verulink, Circle xReserve and native-USDC CCTP deployme
 (`pip install aleo-bridge-sdk`, imports as `aleo_bridge`).
 MCP alternative: `python -m aleo_bridge.mcp` exposes the same lifecycle as
 tools; `aleo_bridge.agent.bridge_tools()` gives Claude-shape tool schemas.
-Registry version `2026-12-10.hyperlane-set-b-admin-owners.1`.
+Registry version `2026-12-23.hyperlane-private-mainnet.1`.
 CCTP supports Arc ↔ Ethereum/Base/Arbitrum. Pass `cctp={"speed": "fast",
 "forwarding": True, "max_fee": "0.1"}` to quote; execute the returned plan to retain its ceiling.
 Use `Bridge(..., evm={"arc": Ethereum(...), "base": Ethereum(...)})` for route-selected connections.

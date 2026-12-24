@@ -114,10 +114,11 @@ display. All five are ARC-22 tokens on Aleo, so `shield` and `unshield` work for
 them, and a transfer is refused while either chain has the token or its route
 paused.
 
-The registry version is `2026-12-10.hyperlane-set-b-admin-owners.1`. HYPE, PAXG,
-TSLAx, SPYx, and QQQx withdrawals use the Aleo configuration owners verified on
-2026-12-11. Checkpoints and saved plans from the previous registry version keep
-working for every route that existed then.
+The registry version is `2026-12-23.hyperlane-private-mainnet.1`. Mainnet
+non-ALEO Hyperlane routes include reviewed private deposit/withdrawal metadata,
+and mainnet USDT uses `hyp_warp_token_usdt_v3.aleo` and
+`shield_arc22_usdt.aleo`. Checkpoints and saved plans from the previous registry
+version keep working for every unchanged route (all routes except migrated USDT).
 
 ## Public ALEO on BSC
 
@@ -754,11 +755,11 @@ withdrawal spends a token record directly. The amount and remote address
 are still public. Public bridging remains the default.
 
 The SDK covers the same 17 mainnet token pairs as
-[Veil](https://github.com/ProvableHQ/veil/pull/223). Each direction requires
-its own deployed Aleo function. The SDK refuses a private quote if the
-reviewed function is unavailable. Native ALEO stays public. Private USDT
-uses the v3 warp and the Shield ARC-22 token. Keep the original registry
-for earlier public v2 checkpoints.
+[Veil](https://github.com/ProvableHQ/veil/pull/223) directly in
+`DEFAULT_REGISTRY`. Each direction requires its own deployed Aleo function.
+The SDK refuses a private quote if the reviewed function is unavailable.
+Native ALEO stays public. Mainnet USDT uses `hyp_warp_token_usdt_v3.aleo` and
+`shield_arc22_usdt.aleo`.
 
 ### Receive a private record
 
@@ -860,11 +861,11 @@ following example needs no signing keys and sends no funds.
 
 ```python
 from aleo import Aleo, HTTPProvider
-from aleo_bridge import Bridge, PRIVATE_HYPERLANE_REGISTRY
+from aleo_bridge import Bridge, TESTNET_ETH_REGISTRY
 
 testnet = Bridge(
     Aleo(HTTPProvider("https://edge.provable.com/api", network="testnet")),
-    registry=PRIVATE_HYPERLANE_REGISTRY,
+    registry=TESTNET_ETH_REGISTRY,
 )
 quote = testnet.quote(
     route="hyperlane:aleo-testnet/eth->sepolia/eth",

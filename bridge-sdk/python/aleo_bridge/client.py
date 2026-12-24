@@ -395,10 +395,6 @@ class Bridge:
         route_id = getattr(route, "route_id", None) or getattr(route, "id", None) or route
         resolved = self.registry.route(route_id)
         with bridge_context("route-status", protocol=resolved.protocol, route_id=resolved.id):
-            if (getattr(route, "metadata", {}).get("privateHyperlane") or getattr(route, "private_transfer", False)
-                    or getattr(route, "commitment_hex", None)):
-                from ._private_registry import reviewed_route
-                resolved = reviewed_route(self.registry, resolved)
             return PauseReader(self).status(resolved, sides=tuple(sides))
 
     def quote(self, *, source_chain: str | None = None, source_asset: str | None = None,

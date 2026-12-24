@@ -12,10 +12,13 @@ from aleo_bridge.errors import ConfigurationError
 LEGACY = json.loads((Path(__file__).parent / 'fixtures/registry-2026-08-31-python.json').read_text())
 
 
+MIGRATED_USDT_ROUTES = {"hyperlane:ethereum/usdt->aleo/usdt", "hyperlane:aleo/usdt->ethereum/usdt"}
+
+
 @pytest.mark.parametrize('route_id', [r['id'] for r in LEGACY['routes']])
 def test_legacy_routes_remain_compatible(route_id):
     from aleo_bridge._registry_compatibility import is_registry_version_compatible
-    assert is_registry_version_compatible(DEFAULT_REGISTRY, LEGACY['version'], route_id)
+    assert is_registry_version_compatible(DEFAULT_REGISTRY, LEGACY['version'], route_id) is (route_id not in MIGRATED_USDT_ROUTES)
 
 
 @pytest.mark.parametrize('route_id', [r['id'] for r in LEGACY['routes']])
@@ -120,9 +123,9 @@ def test_previous_snapshot_fixture_is_the_registry_the_hashes_were_taken_from():
 
 @pytest.mark.parametrize('route_id', [r['id'] for r in PREVIOUS['routes']])
 def test_every_previous_route_remains_compatible_with_the_current_registry(route_id):
-    """veil: 'accepts every previously executable route' — and the discovery-only ones, which are unchanged too."""
+    """veil: 'accepts every previously executable route' — excluding USDT migrated from v2 to v3 ARC-22."""
     from aleo_bridge._registry_compatibility import is_registry_version_compatible
-    assert is_registry_version_compatible(DEFAULT_REGISTRY, PREVIOUS['version'], route_id)
+    assert is_registry_version_compatible(DEFAULT_REGISTRY, PREVIOUS['version'], route_id) is (route_id not in MIGRATED_USDT_ROUTES)
 
 
 @pytest.mark.parametrize('route_id', [r['id'] for r in PREVIOUS['routes']])

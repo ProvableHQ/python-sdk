@@ -149,9 +149,15 @@ class HyperlaneModule:
     def scan_address_encodings(self, route: str, derive: Callable[[int], str], *, start_counter: int = 0,
                                max_counters: int = 100, cancelled: Callable[[], bool] | None = None) -> dict[str, Any]:
         """Read existing public encodings. The callback must never reserve a new identity."""
+        from ._private_hyperlane import _read_claimable, private_mint_metadata
         if (type(start_counter) is not int or not 0 <= start_counter < 2**32
-                or type(max_counters) is not int or not 1 <= max_counters <= 100_000):
+                or type(max_counters) is not int or not 1 <= max_counters <= 100_000
+                or not callable(derive)):
             raise ConfigurationError("Expected a u32 start counter and 1 through 100000 checks")
+        resolved = self._bridge.registry.route(route)
+        if resolved.environment != self._bridge.network:
+            raise ConfigurationError("Expected an inbound private route on the client network")
+        meta = private_mint_metadata(self._bridge.registry, resolved)
         found = []
         counter = start_counter
         while counter < min(start_counter + max_counters, 2**32):
@@ -160,7 +166,7 @@ class HyperlaneModule:
             commitment = derive(counter)
             if cancelled and cancelled():
                 break
-            amount = self.claimable_amount(route, commitment)
+            amount = _read_claimable(self._bridge, meta["program"], meta["mapping"], commitment)
             if amount is not None:
                 found.append(dict(counter=counter, commitment_hex=commitment, claimable_amount=amount))
             counter += 1
@@ -168,17 +174,20 @@ class HyperlaneModule:
 
     def private_grants(self, plan: "Plan") -> list[dict[str, Any]]:
         """Return the exact wallet adapter algorithm grants for a reviewed private plan."""
+        from . import _private_hyperlane as private
         from .lifecycle import resolve_route
         route = resolve_route(self._bridge.registry, plan).route
-        if not route.metadata.get("privateHyperlane") or not (plan.private_transfer or plan.commitment_hex):
+        if not (plan.private_transfer or plan.commitment_hex):
             raise ConfigurationError("Expected a private Hyperlane plan")
+        meta = (private.private_transfer_metadata(self._bridge.registry, route) if plan.private_transfer
+                else private.private_mint_metadata(self._bridge.registry, route))
         function = "transfer_remote_private" if plan.private_transfer else "claim_private"
-        target = {"program": route.meta_str("aleoRouterProgram"), "function": function}
+        target = {"program": meta["program"], "function": function}
         grants = [] if plan.private_transfer else [
             dict(target, algorithm="route-bound-commitment-secret", inputPosition=3)]
         return [*grants, dict(target, algorithm="program-freezelist-exclusion-proof",
                               inputPosition=9 if plan.private_transfer else 4,
-                              argConstraints={"freezelistProgram": ["shield_arc22_freezelist.aleo"]})]
+                              argConstraints={"freezelistProgram": [meta["freezelist"]]})]
 
     def private_wallet_call(self, plan: "Plan", *, receipt: "Receipt | None" = None) -> dict[str, Any]:
         """Build a wallet adapter request with derived inputs. Never includes plaintext records or a nonce."""
@@ -186,10 +195,12 @@ class HyperlaneModule:
         from .lifecycle import _check_receipt, _require_unpaused, resolve_route
         route = resolve_route(self._bridge.registry, plan).route
         grants = self.private_grants(plan)
-        proof_args = {"freezelistProgram": {"type": "string", "value": private.FREEZELIST}}
+        freezelist = grants[-1]["argConstraints"]["freezelistProgram"][0]
+        proof_args: dict[str, Any] = {"freezelistProgram": {"type": "string", "value": freezelist}}
         proof = dict(type="derived", algorithm=grants[-1]["algorithm"], args=proof_args)
         inputs: list[Any]
         if plan.private_transfer:
+            private.validate_plan(self._bridge.registry, route, plan, require_quoted=True)
             _require_unpaused(self._bridge, route)
             private.recheck(self._bridge, route, plan)
             token = dict(type="record", program=route.meta_str("aleoPrivateTransferTokenProgram"), recordname="Token",
