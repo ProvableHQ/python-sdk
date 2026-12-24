@@ -395,13 +395,22 @@ class Bridge:
         route_id = getattr(route, "route_id", None) or getattr(route, "id", None) or route
         resolved = self.registry.route(route_id)
         with bridge_context("route-status", protocol=resolved.protocol, route_id=resolved.id):
+            if (getattr(route, "metadata", {}).get("privateHyperlane") or getattr(route, "private_transfer", False)
+                    or getattr(route, "commitment_hex", None)):
+                from ._private_registry import reviewed_route
+                resolved = reviewed_route(self.registry, resolved)
             return PauseReader(self).status(resolved, sides=tuple(sides))
 
     def quote(self, *, source_chain: str | None = None, source_asset: str | None = None,
               destination_chain: str | None = None, destination_asset: str | None = None,
               bridge_protocol: str | None = None, route=None, amount=None, amount_atomic=None, recipient: str,
-              sender: str | None = None, mint_mode: str = "public", secret_nonce: str | None = None, cctp=None):
+              sender: str | None = None, mint_mode: str | None = None, secret_nonce: str | None = None, cctp=None,
+              commitment_hex: str | None = None, private_transfer: bool = False):
         """Price a transfer and get the plan that ``execute`` takes. Nothing is signed.
+
+        For private Hyperlane deposits pass a fresh wallet-issued ``commitment_hex``.
+        For private Hyperlane withdrawals use ``private_transfer=True`` to price the
+        token deduction and both dispatch hooks. Default delivery remains public.
 
         Name the route the way veil's ``quote`` does: ``source_chain`` + ``source_asset``
         + ``destination_chain`` (``"ethereum"``, ``"usdc"``, ``"aleo"``), adding
@@ -431,14 +440,20 @@ class Bridge:
                                 destination_chain=destination_chain, destination_asset=destination_asset,
                                 bridge_protocol=bridge_protocol, route=route, amount=amount,
                                 amount_atomic=amount_atomic, recipient=recipient, sender=sender,
-                                mint_mode=mint_mode, secret_nonce=secret_nonce, **({"cctp": cctp} if cctp is not None else {}))
+                                mint_mode=mint_mode, secret_nonce=secret_nonce,
+                                **({"commitment_hex": commitment_hex} if commitment_hex is not None else {}),
+                                **({"private_transfer": True} if private_transfer else {}), **({"cctp": cctp} if cctp is not None else {}))
 
     def execute(self, plan, *, on_checkpoint=None, proving: str = "delegate", mode: str | None = None,
                 record: str | None = None, compliance_proofs: ComplianceProofs = None,
                 merkle_proof: str | None = None,
                 gas_payment_microcredits: int | None = None, secret_nonce: str | None = None,
+                dispatch_record: str | None = None, fee_record: Any = None,
                 poll_seconds: float = 1.0, timeout_seconds: float = 120.0):
-        """Commit funds on the source chain for ``quote.plan``; returns ``Progress``.
+        """Commit funds on the source chain for ``quote.plan`` and return ``Progress``.
+
+        A private Hyperlane quote spends a token ``record`` and a credits
+        ``dispatch_record``. A private execution ``fee_record`` must be distinct.
 
         Runs approval(s) → deposit / dispatch / burn, emitting a ``Checkpoint`` to
         ``on_checkpoint`` (and the bound store) at every boundary — including
@@ -465,6 +480,8 @@ class Bridge:
             return _lifecycle.execute(self, plan, on_checkpoint=on_checkpoint, proving=proving, mode=mode,
                                       record=record, compliance_proofs=compliance_proofs, merkle_proof=merkle_proof,
                                       gas_payment_microcredits=gas_payment_microcredits, secret_nonce=secret_nonce,
+                                      **({"dispatch_record": dispatch_record} if dispatch_record is not None else {}),
+                                      **({"fee_record": fee_record} if fee_record is not None else {}),
                                       poll_seconds=poll_seconds, timeout_seconds=timeout_seconds)
 
     def get_status(self, plan, receipt):
@@ -524,8 +541,11 @@ class Bridge:
                                      poll_seconds=poll_seconds, timeout_seconds=timeout_seconds, proving=proving)
 
     def complete(self, progress, *, secret_nonce: str | None = None, on_checkpoint=None, proving: str = "delegate",
-                 manual_mint: bool = False):
-        """Claim a private USDCx, native-USDC CCTP, or public Verulink destination.
+                 manual_mint: bool = False, merkle_proof: str | None = None):
+        """Claim a private Hyperlane, private USDCx, native-USDC CCTP, or public Verulink destination.
+
+        A local Hyperlane claim requires the original ``secret_nonce``. Optionally
+        pass a fresh ``merkle_proof`` for the recipient. No nonce is stored.
 
         A private USDCx mint to the bridge's own account needs no ``secret_nonce``:
         the scalar comes from the bound identity store, re-derived from the view
@@ -540,7 +560,9 @@ class Bridge:
         Verulink requires a destination signer and native gas, with no secret
         nonce. A holding result retains its checkpoint for review and recovery.
         """
-        options = {"manual_mint": manual_mint} if manual_mint else {}
+        options: dict[str, Any] = {"manual_mint": True} if manual_mint else {}
+        if merkle_proof is not None:
+            options["merkle_proof"] = merkle_proof
         with bridge_context("complete", getattr(progress, "plan", None)):
             return _lifecycle.complete(self, progress, secret_nonce=secret_nonce, on_checkpoint=on_checkpoint,
                                        proving=proving, **options)

@@ -168,7 +168,7 @@ def read_evm_paused(w3: Any, *, chain_id: str, side: str, address: str,
     return PauseSwitch(chain_id, side, address, "paused()", "paused" if paused else "open", str(paused).lower())
 
 
-def _walk(w3: Any, address: str, *, far_domain: int, kind: str, depth: int, sleep: Callable[[float], None],
+def _walk(w3: Any, address: str, *, chain_id: str, far_domain: int, kind: str, depth: int, sleep: Callable[[float], None],
           out: list[tuple[str, bool]]) -> None:
     """Depth-first over a Hyperlane hook (``kind="hook"``) or ISM tree, collecting (address, paused) for every
     pausable member. Routing nodes resolve *far_domain*; aggregation nodes expand their members."""
@@ -177,23 +177,30 @@ def _walk(w3: Any, address: str, *, far_domain: int, kind: str, depth: int, slee
     if int(address, 16) == 0:
         return                                  # nothing configured at this slot (no hook / no ISM for the domain)
     if kind == "hook":
+        # These two non-pausable Sepolia leaves revert on hookType(). Keep walking their siblings.
+        # hyperlane-xyz/hyperlane-registry@418056e21734d26a7d14692e0ec5e902cc9e86bf/chains/sepolia/addresses.yaml
+        if chain_id == "sepolia" and address.lower() in {
+            "0x4917a9746a7b6e0a57159ccb7f5a6744247f2d0d",  # merkleTreeHook
+            "0x13ac3349cb159fe86a22cf42dda803d9f7309db5",  # protocolFee
+        }:
+            return
         node_type = _evm_call(w3, address, "hookType", sleep=sleep)
         if node_type in (HOOK_ROUTING, HOOK_FALLBACK_ROUTING):
             _walk(w3, _evm_call(w3, address, "hooks", far_domain, sleep=sleep), far_domain=far_domain, kind=kind,
-                  depth=depth + 1, sleep=sleep, out=out)
+                  depth=depth + 1, sleep=sleep, out=out, chain_id=chain_id)
         elif node_type == HOOK_AGGREGATION:
             for member in _evm_call(w3, address, "hooks", b"", sleep=sleep):
-                _walk(w3, member, far_domain=far_domain, kind=kind, depth=depth + 1, sleep=sleep, out=out)
+                _walk(w3, member, far_domain=far_domain, kind=kind, depth=depth + 1, sleep=sleep, out=out, chain_id=chain_id)
         elif node_type == HOOK_PAUSABLE:
             out.append((address, bool(_evm_call(w3, address, "paused", sleep=sleep))))
         return
     node_type = _evm_call(w3, address, "moduleType", sleep=sleep)
     if node_type == ISM_ROUTING:
         _walk(w3, _evm_call(w3, address, "module", far_domain, sleep=sleep), far_domain=far_domain, kind=kind,
-              depth=depth + 1, sleep=sleep, out=out)
+              depth=depth + 1, sleep=sleep, out=out, chain_id=chain_id)
     elif node_type == ISM_AGGREGATION:
         for member in _evm_call(w3, address, "modulesAndThreshold", b"", sleep=sleep)[0]:
-            _walk(w3, member, far_domain=far_domain, kind=kind, depth=depth + 1, sleep=sleep, out=out)
+            _walk(w3, member, far_domain=far_domain, kind=kind, depth=depth + 1, sleep=sleep, out=out, chain_id=chain_id)
     elif node_type == ISM_NULL:
         try:                                    # a PausableIsm reports NULL; a plain NullIsm/TrustedRelayerIsm has no paused()
             out.append((address, bool(_evm_call(w3, address, "paused", sleep=sleep))))
@@ -207,7 +214,7 @@ def _tree_switches(w3: Any, *, chain_id: str, side: str, mailbox: str, far_domai
     try:
         for getter in roots:
             _walk(w3, _evm_call(w3, mailbox, getter, sleep=sleep), far_domain=far_domain, kind=kind, depth=1,
-                  sleep=sleep, out=found)
+                  sleep=sleep, out=found, chain_id=chain_id)
     except ReadFailed as exc:
         return [PauseSwitch(chain_id, side, mailbox, switch, "unknown", str(exc))]
     except _TreeTooDeep as exc:
@@ -311,6 +318,9 @@ class PauseReader:
                 out.append(PauseSwitch(asset.chain_id, side, program, switch, state, value))
             return out
         if route.protocol == "hyperlane":
+            if route.metadata.get("privateHyperlane"):
+                from ._private_registry import PRIVATE_HYPERLANE_REGISTRY
+                asset = PRIVATE_HYPERLANE_REGISTRY.asset(asset.id)
             program = asset.locator.value if asset.locator is not None else route.meta_str("aleoRouterProgram")
             convention = declared_pause_mapping(bridge, program, sleep=self._sleep)
             if convention is None:

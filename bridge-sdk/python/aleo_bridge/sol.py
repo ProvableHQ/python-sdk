@@ -7,6 +7,8 @@ raises :class:`MissingExtraError` at the point of use, never at import. Layouts 
 """
 from __future__ import annotations
 
+from . import _private_hyperlane as private_hl
+
 from ._registry_compatibility import is_registry_version_compatible
 
 import asyncio
@@ -696,6 +698,7 @@ class SolModule:
             raise UnsupportedRouteError(f"plan route {plan.route_id} is not a Solana Hyperlane route to Aleo")
         if route.source_asset_id != plan.source_asset_id or route.destination_asset_id != plan.destination_asset_id:
             raise UnsupportedRouteError(f"plan assets do not match configured route {route.id}")
+        private_hl.validate_plan(self.registry, route, plan)
         return route
 
     def metadata(self, route: Route | None = None) -> sl.SolanaRouteMetadata:
@@ -812,7 +815,7 @@ class SolModule:
         amount_atomic = resolve_amount(amount=amount, amount_atomic=amount_atomic, decimals=decimals)
         if amount_atomic <= 0:
             raise InvalidAmountError("amount must be positive")
-        recipient32 = aleo_address_to_bytes32(recipient)
+        recipient32 = private_hl.recipient_bytes(plan) if plan else aleo_address_to_bytes32(recipient)
         sender = sender or self.conn.address
         if sender is None:
             raise ConfigurationError("Solana sender is required to quote the transaction fee: configure a signer or pass sender=<base58 address>")
@@ -903,6 +906,8 @@ class SolModule:
         if plan is not None and plan.sender and plan.sender != sender:
             raise ConfigurationError(f"Prepared sender {plan.sender} does not match connected account {sender}")
         source_asset = (route or self.outbound_route()).source_asset_id
+        if plan is not None and private_hl.inbound(plan):
+            private_hl.bind_deposit(self._bridge, self._route_for_plan(plan), plan)
         quote = (self.quote_transfer_remote(plan=plan) if plan is not None          # the plan carries the sender
                  else self.quote_transfer_remote(recipient, amount_atomic=amount_atomic, sender=sender, asset=source_asset))
         # Re-resolved here rather than reusing the route snapshotted when transfer_remote() was called:
@@ -913,7 +918,7 @@ class SolModule:
         unique = libs.Keypair()                       # fresh per build: seeds the dispatched-message and gas-payment PDAs
         message, blockhash, last_valid_block_height = self._compile_message(
             metadata, sender=sender, unique_message=str(unique.pubkey()),
-            recipient32=aleo_address_to_bytes32(quote.plan.recipient), amount_atomic=quote.plan.amount_atomic)
+            recipient32=private_hl.recipient_bytes(quote.plan), amount_atomic=quote.plan.amount_atomic)
         keys = list(message.account_keys)
         if keys[0] != libs.Pubkey.from_string(sender):
             raise BridgeError("compiled Solana message does not list the sender as fee payer")

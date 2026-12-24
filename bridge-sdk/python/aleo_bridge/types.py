@@ -116,12 +116,23 @@ class Plan:
     journal_id: str | None = field(default=None, compare=False)
     transfer_id: str | None = field(default=None, compare=False)
     cctp: CctpOptions | None = None
-    #: Minimum net output approved by a Verulink quote; omitted for other protocols.
+    # Private Hyperlane quote bindings. No opening or plaintext record belongs in a plan.
+    private_transfer: bool = False
+    commitment_hex: str | None = None
+    private_fee_bps: int | None = None
+    dispatch_microcredits: int | None = None
+    hook_payments: tuple[int, int] | None = None
+    #: Net output approved by a Verulink or private Hyperlane quote.
     amount_out: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = dataclasses.asdict(self)
         d["steps"] = [dataclasses.asdict(s) for s in self.steps]
+        if not self.private_transfer:
+            del d["private_transfer"]
+        for key in ("commitment_hex", "private_fee_bps", "dispatch_microcredits", "hook_payments"):
+            if d[key] is None:
+                del d[key]
         if self.amount_out is None:
             d.pop("amount_out")
         if self.transfer_id is None:
@@ -132,6 +143,8 @@ class Plan:
     def from_dict(cls, d: dict[str, Any]) -> "Plan":
         data = dict(d)
         data["steps"] = tuple(Step(**s) for s in data.get("steps", ()))
+        if data.get("hook_payments") is not None:
+            data["hook_payments"] = tuple(data["hook_payments"])
         if data.get("cctp") is not None:
             data["cctp"] = normalize_cctp(data["cctp"])
         return cls(**data)
@@ -194,6 +207,23 @@ class AleoHyperlaneQuote(Quote):
     gas_price: int
     exchange_rate: int
     payment_microcredits: int
+
+
+@dataclass(frozen=True)
+class PrivateHyperlaneQuote(AleoHyperlaneQuote):
+    """Exact private token spend and dispatch budget. Execution fees are priced separately."""
+    gross_amount_atomic: int
+    protocol_fee_atomic: int
+    net_amount_atomic: int
+    destination_amount_atomic: int
+
+    def total_microcredits(self, execution_fee_microcredits: int | None = None) -> int | None:
+        """Combine the hook payments with a separately authorized execution fee, when known."""
+        if execution_fee_microcredits is None:
+            return None
+        if type(execution_fee_microcredits) is not int or not 0 <= execution_fee_microcredits < 2**64:
+            raise ConfigurationError("Expected a u64 execution fee in microcredits")
+        return self.payment_microcredits + execution_fee_microcredits
 
 
 @dataclass(frozen=True)
@@ -382,7 +412,7 @@ class PauseStatus:
 
 
 __all__ = [
-    "CALLER_BOUNDARIES", "TERMINAL", "AleoHyperlaneQuote", "AleoXReserveQuote", "Attestation", "BridgeStatus",
+    "CALLER_BOUNDARIES", "TERMINAL", "AleoHyperlaneQuote", "PrivateHyperlaneQuote", "AleoXReserveQuote", "Attestation", "BridgeStatus",
     "BurnReceipt", "ChainStatus", "DepositReceipt", "DispatchReceipt", "EvmHyperlaneQuote", "EvmXReserveQuote",
     "Fee", "GasQuote", "MintReceipt", "PauseStatus", "PauseSwitch", "Plan", "PreparedTx", "PrivacyReceipt",
     "Progress", "Quote", "Receipt", "SolanaHyperlaneQuote", "Status", "Step", "to_progress", "CctpOptions",

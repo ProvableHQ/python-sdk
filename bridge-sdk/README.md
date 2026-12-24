@@ -11,6 +11,8 @@ funds, and recover an interrupted transfer without making another deposit.
 For USDC, choose between public delivery, a private balance, and a private
 balance that also conceals the Aleo recipient in the Ethereum deposit.
 
+See [private Hyperlane transfers](#private-hyperlane-transfers) for commitment-based deposits and direct withdrawals from records.
+
 See the [runnable examples](examples/README.md) for step-by-step tutorials on
 bridging to and from Aleo, shielding assets, and recovering interrupted transfers.
 
@@ -745,6 +747,136 @@ in progress. Recover the existing transfer rather than sending USDC again; a
 supplied nonce must be given again for any remaining deposit or claim step. See
 [Recover Funds](#recover-funds).
 
+## Private Hyperlane transfers
+
+A private deposit hides the Aleo recipient on the source chain. A private
+withdrawal spends a token record directly. The amount and remote address
+are still public. Public bridging remains the default.
+
+The SDK covers the same 17 mainnet token pairs as
+[Veil](https://github.com/ProvableHQ/veil/pull/223). Each direction requires
+its own deployed Aleo function. The SDK refuses a private quote if the
+reviewed function is unavailable. Native ALEO stays public. Private USDT
+uses the v3 warp and the Shield ARC-22 token. Keep the original registry
+for earlier public v2 checkpoints.
+
+### Receive a private record
+
+Get a fresh address encoding from the issuing wallet for the intended Aleo
+recipient and network. Keep its recovery information. The wallet must be
+able to reproduce the scalar that opens the commitment. An unused mapping
+cannot rule out a deposit still in flight. Never reuse an encoding for
+another transfer.
+
+With a configured bridge and a persistent checkpoint store, pass the
+wallet's 64 lowercase hex characters without a prefix. For a local account,
+derive that value with
+`aleo_bridge.private_mint.derive_address_commitment(recipient, secret_nonce, bridge.network)`
+using a fresh scalar kept in your own secret store. The SDK does not
+generate or save a Hyperlane scalar.
+
+```python
+quote = bridge.quote(
+    route="hyperlane:ethereum/eth->aleo/eth",
+    amount="0.001", sender=bridge.ethereum.address, recipient=recipient,
+    mint_mode="private", commitment_hex=commitment_hex,
+)
+print(quote.amount_out, quote.fees)
+```
+
+After reviewing the quote, submit the deposit once. A local signer can
+claim the funds when the destination balance is available.
+
+```python
+progress = bridge.wait(bridge.execute(quote.plan))
+if progress.next == "complete":
+    progress = bridge.wait(bridge.complete(
+        progress, secret_nonce=secret_nonce, proving="local",
+    ))
+```
+
+For an external wallet, get the exact algorithm grants with
+`bridge.hyperlane.private_grants(quote.plan)`. When the claim is ready,
+send the result of
+`bridge.hyperlane.private_wallet_call(progress.plan, receipt=progress.receipt)`
+to your wallet adapter. It asks the wallet to supply the route-bound
+secret and the recipient proof. Save the returned transaction ID and
+pass it to `bridge.recover(checkpoint, destination_tx_id=tx_id)`.
+The Python SDK builds the request. Your application connects to the wallet.
+
+To recover, load the most recent checkpoint with `bridge.recover(checkpoint)`.
+A funded commitment can be recovered without source history. A matching
+accepted claim and zero remaining balance prove completion. A partial
+claim can require another `complete` call. If submission is interrupted,
+recover the saved transaction before attempting any new signature.
+`PrivateHyperlaneSubmissionError.checkpoint` retains the recovery state.
+Keep checkpoints confidential. They associate a public commitment with a
+recipient even though they omit secrets, proofs and plaintext records.
+
+Use `bridge.hyperlane.claimable_amount(route_id, commitment_hex)` to inspect
+one balance. A missing mapping returns `None`. A previously claimed encoding
+can return zero. To discover earlier encodings, call
+`bridge.hyperlane.scan_address_encodings(route_id, derive, start_counter=0, max_counters=100)`.
+The callback must reproduce existing commitment hex strings by counter,
+without issuing new ones. Continue from `next_counter`.
+
+### Withdraw a private record
+
+Review the gross token amount, included protocol fee, net destination
+units, and dispatch credits. The SDK applies source, wire and destination
+precision in order. Call `quote.total_microcredits(execution_fee)` to add a
+separately priced execution fee.
+
+```python
+quote = bridge.quote(
+    route="hyperlane:aleo/usdt->ethereum/usdt", amount="1",
+    recipient=evm_recipient, private_transfer=True,
+)
+print(quote.protocol_fee_atomic, quote.amount_out, quote.payment_microcredits)
+```
+
+After review, supply a token record covering the gross amount and a
+separate credits record covering both hooks. If omitted, record selection
+requires an already configured scanner. A private execution fee needs
+a third, distinct record. The SDK checks the quote again before signing
+and broadcast. A fee change requires a fresh quote.
+
+```python
+progress = bridge.execute(
+    quote.plan, record=token_record, dispatch_record=dispatch_record,
+    fee_record=execution_fee_record, proving="local",
+)
+progress = bridge.wait(progress)
+```
+
+To inspect the equivalent wallet request, call
+`bridge.hyperlane.private_wallet_call(quote.plan)`. It contains record
+filters and a request for the signer proof. Never submit both paths.
+
+### Try a read-only testnet quote
+
+Use the reviewed Sepolia deployment with a testnet Aleo client. The
+following example needs no signing keys and sends no funds.
+
+```python
+from aleo import Aleo, HTTPProvider
+from aleo_bridge import Bridge, PRIVATE_HYPERLANE_REGISTRY
+
+testnet = Bridge(
+    Aleo(HTTPProvider("https://edge.provable.com/api", network="testnet")),
+    registry=PRIVATE_HYPERLANE_REGISTRY,
+)
+quote = testnet.quote(
+    route="hyperlane:aleo-testnet/eth->sepolia/eth",
+    recipient="0x" + "11" * 20, amount="0.001", private_transfer=True,
+)
+print(quote.amount_out, quote.payment_microcredits)
+```
+
+For the opposite direction, configure a Sepolia Ethereum connection,
+use `hyperlane:sepolia/eth->aleo-testnet/eth`, and pass a fresh testnet
+commitment and the sender address.
+
 ## Shielding Assets
 
 Assets already held on Aleo can be moved between a public balance and an
@@ -755,9 +887,9 @@ public deposits remain visible.
 Whether either step is needed depends on the bridge provider. Check the
 requirements below, then shield or unshield only the amount needed.
 
-- **Hyperlane** delivers assets to public balances and requires public funds
-  for withdrawals. Shield after delivery for private use on Aleo; unshield
-  before bridging back to Ethereum or Solana.
+- **Hyperlane** supports public delivery and withdrawals by default. On
+  upgraded routes, [private transfers](#private-hyperlane-transfers) can
+  deliver and spend token records directly.
 - **xReserve** can deliver USDCx as a public balance or a private record.
   Private delivery needs no additional shielding. A private USDCx withdrawal
   spends the record directly, so it needs no unshielding. Use `mode="public"`
@@ -778,7 +910,7 @@ print(receipt.transaction_id)  # Aleo transaction ID, beginning with at1.
 
 ### Unshield for a Hyperlane withdrawal
 
-Hyperlane withdrawals spend public balances, so funds held in a private
+Public Hyperlane withdrawals spend public balances, so funds held in a private
 record must be unshielded first. This step makes the withdrawal amount public
 on Aleo; it does not yet send funds to another chain.
 
