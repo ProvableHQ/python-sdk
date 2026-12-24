@@ -190,9 +190,12 @@ def test_nvdax_uses_the_recorded_mailbox_default_ism():
     assert _snapshot("nvdax")["aleo"]["warpTokenRole"] == "3u16"       # the router is minter and burner
 
 
+MIGRATED_USDT = {"hyperlane:ethereum/usdt->aleo/usdt", "hyperlane:aleo/usdt->ethereum/usdt"}
+
+
 @pytest.mark.parametrize("route_id", sorted(PRE_JITOSOL_NVDAX_ROUTE_HASHES))
 def test_november_checkpoints_keep_their_unchanged_routes(route_id):
-    assert is_registry_version_compatible(REG, NOVEMBER, route_id)
+    assert is_registry_version_compatible(REG, NOVEMBER, route_id) is (route_id not in MIGRATED_USDT)
 
 
 def test_november_snapshot_covers_exactly_the_routes_that_preceded_this_registry():
@@ -277,7 +280,7 @@ CHANGED_WITHDRAWALS = {f"hyperlane:aleo/{key}->solana/{key}" for key, *_ in ASSE
 
 @pytest.mark.parametrize("route_id", sorted(set(PRE_OWNER_METADATA_ROUTE_HASHES) - CHANGED_WITHDRAWALS))
 def test_previous_owner_snapshot_preserves_unchanged_routes(route_id):
-    assert is_registry_version_compatible(REG, PRE_OWNER_METADATA_VERSION, route_id)
+    assert is_registry_version_compatible(REG, PRE_OWNER_METADATA_VERSION, route_id) is (route_id not in MIGRATED_USDT)
 
 
 @pytest.mark.parametrize("key,symbol,decimals,token_program", ASSETS)

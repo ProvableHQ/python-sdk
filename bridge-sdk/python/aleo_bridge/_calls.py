@@ -256,7 +256,8 @@ class EvmCall(Generic[R]):
 
     def __init__(self, conn: Any, *, plan: "Plan", registry: "Registry",
                  steps: Callable[[str], list[EvmStep]], finish: Callable[[EvmOutcome], R],
-                 store: "CheckpointStore | None" = None) -> None:
+                 store: "CheckpointStore | None" = None, after_approval: Callable[[], None] | None = None) -> None:
+        self._after_approval = after_approval
         self._conn, self.plan, self._registry = conn, plan, registry
         self._steps, self._finish, self._store = steps, finish, store
         self._broadcast_id: str | None = None
@@ -331,6 +332,8 @@ class EvmCall(Generic[R]):
         sender = self._sender()
         approvals: list[str] = []
         for step in self._steps(sender):
+            if step.kind == "main" and approvals and self._after_approval:
+                self._after_approval()
             try:
                 tx_hash = self._conn.send_transaction({"from": sender, "to": step.to, "data": step.data, "value": step.value})
             except BridgeError as exc:

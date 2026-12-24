@@ -41,8 +41,10 @@ from .errors import (  # noqa: E402
     RegistryVersionMismatchError, RouteNotFoundError, RoutePausedError, RouteUnavailableError, UnsupportedRouteError,
 )
 from .registry import DEFAULT_REGISTRY, Asset, Chain, Locator, Privacy, Registry, Route, validate_registry  # noqa: E402
+from ._private_registry import TESTNET_ETH_REGISTRY
+from ._private_hyperlane import PrivateHyperlaneSubmissionError
 from .types import (  # noqa: E402
-    CctpOptions, EvmCctpQuote, CALLER_BOUNDARIES, TERMINAL, AleoHyperlaneQuote, AleoXReserveQuote, Attestation, BridgeStatus, BurnReceipt,
+    CctpOptions, EvmCctpQuote, CALLER_BOUNDARIES, TERMINAL, AleoHyperlaneQuote, PrivateHyperlaneQuote, AleoXReserveQuote, Attestation, BridgeStatus, BurnReceipt,
     ChainStatus, DepositReceipt, DispatchReceipt, EvmHyperlaneQuote, EvmXReserveQuote, Fee, GasQuote,
     MintReceipt, PauseStatus, PauseSwitch, Plan, PreparedTx, PrivacyReceipt, Progress, Quote, Receipt,
     SolanaHyperlaneQuote, Status, Step, to_progress, VerulinkQuote,
@@ -71,8 +73,8 @@ __all__ = [
     "InvalidAmountError", "InvalidRecipientError", "MissingExtraError", "NotResumableError", "PauseCheckError",
     "PollingTimeoutError", "RegistryVersionMismatchError", "RouteNotFoundError", "RoutePausedError",
     "RouteUnavailableError", "UnsupportedRouteError",
-    "Asset", "Chain", "DEFAULT_REGISTRY", "Locator", "Privacy", "Registry", "Route", "validate_registry",
-    "CctpOptions", "EvmCctpQuote", "CALLER_BOUNDARIES", "TERMINAL", "AleoHyperlaneQuote", "AleoXReserveQuote", "Attestation", "BridgeStatus",
+    "Asset", "Chain", "DEFAULT_REGISTRY", "TESTNET_ETH_REGISTRY", "PrivateHyperlaneSubmissionError", "Locator", "Privacy", "Registry", "Route", "validate_registry",
+    "CctpOptions", "EvmCctpQuote", "CALLER_BOUNDARIES", "TERMINAL", "AleoHyperlaneQuote", "PrivateHyperlaneQuote", "AleoXReserveQuote", "Attestation", "BridgeStatus",
     "BurnReceipt", "ChainStatus", "DepositReceipt", "DispatchReceipt", "EvmHyperlaneQuote", "EvmXReserveQuote",
     "Fee", "GasQuote", "MintReceipt", "PauseStatus", "PauseSwitch", "Plan", "PreparedTx", "PrivacyReceipt",
     "Progress", "Quote", "Receipt", "SolanaHyperlaneQuote", "Status", "Step", "to_progress", "VerulinkQuote",

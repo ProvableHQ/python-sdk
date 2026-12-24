@@ -109,7 +109,7 @@ def test_status_reads_every_aleo_asset_balance(fake_aleo):
                               "aleo/usdt": 0, "aleo/sol": 0, "aleo/bat": 0, "aleo/usdg": 0, "aleo/zec": 0, "aleo/jitosol": 0,
                               "aleo/nvdax": 0, "aleo/usad": 0, "aleo/hype": 0, "aleo/paxg": 0, "aleo/tslax": 0,
                               "aleo/spyx": 0, "aleo/qqqx": 0}
-    assert "arc20_usdt.aleo" in fake_aleo.fetched and "usad_stablecoin.aleo" in fake_aleo.fetched
+    assert "shield_arc22_usdt.aleo" in fake_aleo.fetched and "usad_stablecoin.aleo" in fake_aleo.fetched
     unsigned = Bridge(FakeAleo(mappings=default_mappings(), default_account=False)).status().chains[0]
     assert (unsigned.address, unsigned.can_sign) == (None, False) and set(unsigned.balances.values()) == {0}
 

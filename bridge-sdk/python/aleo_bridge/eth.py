@@ -6,6 +6,8 @@ without the ``evm`` extra; the first call that needs them raises
 """
 from __future__ import annotations
 
+from . import _private_hyperlane as private_hl
+
 from ._registry_compatibility import is_registry_version_compatible
 
 import os
@@ -567,7 +569,9 @@ class EthModule:
                              mint_mode: str) -> None:
         """The plan must be exactly what this module would have prepared for the same transfer."""
         rebuilt = _plan_for(self.registry, route, amount_atomic=amount_atomic, recipient=recipient, sender=sender,
-                            mint_mode=mint_mode)
+                            mint_mode=mint_mode, commitment_hex=plan.commitment_hex)
+        if private_hl.inbound(plan):
+            private_hl.validate_plan(self.registry, route, plan)
         for field in fields(Plan):
             if field.name in ("journal_id", "transfer_id"):  # Local identities do not change the transfer.
                 continue
@@ -734,7 +738,7 @@ class EthModule:
             route, owner, recipient, atomic, _ = self._from_plan(
                 plan, "hyperlane", recipient=recipient, amount=amount, amount_atomic=amount_atomic,
                 mint_mode=None, require_signer=False)
-            recipient32 = self._recipient_bytes32(route, recipient)
+            recipient32 = private_hl.recipient_bytes(plan)
         else:
             if asset is None and route is None:
                 raise ValueError("quote_transfer_remote needs asset=, route= or plan=")
@@ -747,7 +751,7 @@ class EthModule:
             owner = self._owner(sender)
         q = self._quote_hyperlane(route, recipient32, atomic, owner)
         destination = self.registry.asset(route.destination_asset_id)
-        plan = _plan_for(self.registry, route, amount_atomic=atomic, recipient=recipient, sender=owner)
+        plan = plan or _plan_for(self.registry, route, amount_atomic=atomic, recipient=recipient, sender=owner)
         approval_required = None if q.allowance_atomic is None else q.allowance_atomic < q.token_amount_atomic
         return EvmHyperlaneQuote(kind="evm-hyperlane", plan=plan, fees=(self._native_fee(q.native_fee_atomic),),
                                  amount_out=format_decimal_amount(atomic, destination.decimals),
@@ -990,10 +994,12 @@ class EthModule:
             atomic = self._amount_atomic(route, amount, amount_atomic)
             recipient = cast(str, recipient)  # required above when plan is absent
             plan = _plan_for(self.registry, route, amount_atomic=atomic, recipient=recipient, sender=sender)
-        recipient32 = self._recipient_bytes32(route, recipient)
+        recipient32 = private_hl.recipient_bytes(plan)
         latest: dict[str, _HyperlaneQuote] = {}
 
         def steps(owner: str) -> list[EvmStep]:
+            if private_hl.inbound(plan):
+                private_hl.bind_deposit(self.bridge, route, plan)
             q = self._quote_hyperlane(route, recipient32, atomic, owner)      # last responsible moment
             latest["q"] = q
             out: list[EvmStep] = []
@@ -1012,8 +1018,9 @@ class EthModule:
         def finish(outcome: EvmOutcome) -> DispatchReceipt:
             return self._hyperlane_result(route, latest["q"], outcome)
 
+        after_approval = (lambda: private_hl.bind_deposit(self.bridge, route, plan)) if private_hl.inbound(plan) else None
         return EvmCall(self.conn, plan=plan, registry=self.registry, steps=steps, finish=finish,
-                       store=self.bridge.checkpoints)
+                       store=self.bridge.checkpoints, after_approval=after_approval)
 
     # -- xReserve execute -----------------------------------------------------------------------
 
@@ -1279,7 +1286,7 @@ class EthModule:
     def _validate_hyperlane_state(self, route: Route, plan: Plan, receipt: Receipt) -> bytes:
         """Bind every value that affects the dispatch before trusting checkpointed transaction ids."""
         state = receipt.protocol_state
-        recipient32 = encoding.aleo_address_to_bytes32(plan.recipient)
+        recipient32 = private_hl.recipient_bytes(plan)
         if (receipt.protocol != "hyperlane"
                 or state.get("destinationDomain") != self._hyperlane_metadata(route).destination_domain
                 or state.get("amountAtomic") != str(plan.amount_atomic)
@@ -1581,7 +1588,7 @@ class EthModule:
 
     def _recover_hyperlane(self, route: Route, plan: Plan, checkpoint: Checkpoint, *, required: bool) -> Receipt:
         Web3 = _web3().Web3
-        recipient32 = encoding.aleo_address_to_bytes32(plan.recipient)
+        recipient32 = private_hl.recipient_bytes(plan)
         approvals = self._checkpoint_approvals(checkpoint)
         sender = Web3.to_checksum_address(plan.sender) if plan.sender and Web3.is_address(plan.sender) else None
         meta = self._hyperlane_metadata(route)

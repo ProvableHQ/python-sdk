@@ -13,6 +13,8 @@ only adds ``prepare`` and the ``resolve_route`` helper every later verb shares.
 """
 from __future__ import annotations
 
+from . import _private_hyperlane as private_hl
+
 from ._registry_compatibility import is_registry_version_compatible
 
 import json
@@ -84,6 +86,8 @@ def resolve_route(registry: Registry, plan: Plan) -> ResolvedRoute:
         raise CheckpointInvalidError(
             f"Plan route {plan.route_id} does not match the configured registry "
             "(protocol or asset pair differs). Re-run quote().")
+    if route.protocol == "hyperlane":
+        private_hl.validate_plan(registry, route, plan, require_quoted=False)
     source = registry.asset(route.source_asset_id)
     destination = registry.asset(route.destination_asset_id)
     return ResolvedRoute(route, source, destination,
@@ -147,7 +151,8 @@ def prepare(registry: Registry, *, source_chain: str | None = None, source_asset
             destination_chain: str | None = None, destination_asset: str | None = None,
             bridge_protocol: str | None = None, route: "Route | str | None" = None,
             amount=None, amount_atomic=None, recipient: str, sender: str | None = None,
-            mint_mode: str = "public", cctp=None) -> Plan:
+            mint_mode: str | None = None, cctp=None, commitment_hex: str | None = None,
+            private_transfer: bool = False) -> Plan:
     """Describe how *amount* moves along one route — pure, no network.
 
     The route is named the way veil's ``quote`` names it: ``source_chain`` /
@@ -155,7 +160,7 @@ def prepare(registry: Registry, *, source_chain: str | None = None, source_asset
     ``bridge_protocol`` (the last two only when more than one route fits), or
     ``route`` (a :class:`Route` from ``routes()`` or its id) — see
     :func:`select_route`. Then validates the mint
-    mode (non-public only for xReserve into Aleo), parses the amount with the
+    mode (including commitment-bound Hyperlane deposits), parses the amount with the
     source decimals AND re-parses it with the destination decimals so no
     precision is silently lost, regex-checks the recipient against the
     destination chain, and hands off to :func:`aleo_bridge._plan.build_plan` for
@@ -171,27 +176,45 @@ def prepare(registry: Registry, *, source_chain: str | None = None, source_asset
     dst = registry.asset(route.destination_asset_id)
     dst_chain = registry.chain(dst.chain_id)
 
+    if mint_mode is None:
+        mint_mode = "private" if commitment_hex is not None else "public"
+    if commitment_hex is not None and (route.protocol != "hyperlane" or mint_mode != "private"):
+        raise ConfigurationError("commitment_hex requires a private Hyperlane deposit")
+    if private_transfer:
+        if route.protocol != "hyperlane" or registry.chain(src.chain_id).family != "aleo":
+            raise ConfigurationError("private_transfer requires a Hyperlane withdrawal from Aleo")
+        private_hl.private_transfer_metadata(registry, route)
     if mint_mode not in MINT_MODES:
         raise ConfigurationError(f"mint_mode must be one of {MINT_MODES}, got {mint_mode!r}")
     if mint_mode != "public" and dst_chain.family != "aleo":
         raise ConfigurationError(
             "Aleo mint mode is only valid when the destination chain is Aleo")
-    if route.protocol != "xreserve" and mint_mode != "public":
+    if route.protocol == "hyperlane" and mint_mode == "private":
+        if not commitment_hex:
+            raise ConfigurationError("Private Hyperlane requires a wallet commitment_hex")
+    elif route.protocol != "xreserve" and mint_mode != "public":
         raise ConfigurationError(
             "record and private mint modes are only supported by xReserve routes")
 
     atomic = resolve_amount(amount=amount, amount_atomic=amount_atomic, decimals=src.decimals)
     if atomic <= 0:
         raise InvalidAmountError("Bridge transfer amount must be greater than zero")
-    parse_decimal_amount(format_decimal_amount(atomic, src.decimals), dst.decimals)  # destination precision check
+    if private_transfer:
+        private_hl.net_amount(registry, route, atomic, 0)
+    else:
+        parse_decimal_amount(format_decimal_amount(atomic, src.decimals), dst.decimals)
 
     if dst.address_regex and not re.fullmatch(dst.address_regex, recipient):
         raise InvalidRecipientError(
             f"Recipient {recipient!r} does not match the {dst.chain_id} address format "
             f"({dst.address_regex})")
 
-    return build_plan(registry, route, amount_atomic=atomic, recipient=recipient,
-                      sender=sender, mint_mode=mint_mode, cctp=cctp)
+    plan = build_plan(registry, route, amount_atomic=atomic, recipient=recipient,
+                      sender=sender, mint_mode=mint_mode, cctp=cctp, commitment_hex=commitment_hex)
+    plan = replace(plan, private_transfer=private_transfer)
+    if commitment_hex is not None:
+        private_hl.recipient_bytes(plan)
+    return plan
 
 
 # ── Connection helpers ────────────────────────────────────────────────────────
@@ -231,7 +254,8 @@ def quote(bridge, *, source_chain: str | None = None, source_asset: str | None =
           destination_chain: str | None = None, destination_asset: str | None = None,
           bridge_protocol: str | None = None, route: "Route | str | None" = None,
           amount=None, amount_atomic=None, recipient: str, sender: str | None = None,
-          mint_mode: str = "public", secret_nonce: str | None = None, cctp=None) -> Quote:
+          mint_mode: str | None = None, secret_nonce: str | None = None, cctp=None,
+          commitment_hex: str | None = None, private_transfer: bool = False) -> Quote:
     """Price a transfer: ``prepare`` + the source-side live read for the route kind.
 
     A private xReserve quote never needs a nonce: an explicit ``secret_nonce`` is used as given;
@@ -257,7 +281,8 @@ def quote(bridge, *, source_chain: str | None = None, source_asset: str | None =
     plan = prepare(bridge.registry, source_chain=source_chain, source_asset=source_asset,
                    destination_chain=destination_chain, destination_asset=destination_asset,
                    bridge_protocol=bridge_protocol, route=route, amount=amount, amount_atomic=amount_atomic,
-                   recipient=recipient, sender=sender, mint_mode=mint_mode, cctp=cctp)
+                   recipient=recipient, sender=sender, mint_mode=mint_mode, cctp=cctp,
+                   commitment_hex=commitment_hex, private_transfer=private_transfer)
     plan = replace(plan, transfer_id=new_transfer_id())
     with bridge_context("quote", plan):
         return _quote_plan(bridge, plan, secret_nonce)
@@ -267,6 +292,10 @@ def _quote_plan(bridge, plan: Plan, secret_nonce: str | None) -> Quote:
     resolved = resolve_route(bridge.registry, plan)
     _require_active(resolved.route)
     _require_unpaused(bridge, resolved.route)
+    if plan.private_transfer:
+        return private_hl.quote_withdrawal(bridge, resolved.route, plan)
+    if private_hl.inbound(plan):
+        private_hl.bind_deposit(bridge, resolved.route, plan)
     family = resolved.source_chain.family
 
     if plan.protocol == "cctp":
@@ -525,18 +554,19 @@ def _delivery_verification(bridge, plan: Plan, resolved: ResolvedRoute, *,
             "expectedDestinationIncreaseAtomic": str(expected)}
 
 
-def _prepare_aleo(call, proving: str):
+def _prepare_aleo(call, proving: str, fee_record: Any = None):
+    fee = {"fee_record": fee_record} if fee_record is not None else {}
     if proving == "delegate":
-        return call.delegate_prepared()
+        return call.delegate_prepared(pay_own_fee=True, **fee) if fee else call.delegate_prepared()
     if proving == "local":
-        return call.prove()
+        return call.prove(**fee)
     raise ConfigurationError(f"proving must be 'delegate' (DPS) or 'local', got {proving!r}")
 
 
 def _run_aleo_leg(bridge, plan: Plan, call, *, proving: str, emit: _Emitter,
-                  extra_state: dict[str, Any]) -> Receipt:
+                  extra_state: dict[str, Any], fee_record: Any = None) -> Receipt:
     """Invariant 3: prove → checkpoint the exact transaction → broadcast → checkpoint the id."""
-    prepared = _prepare_aleo(call, proving)
+    prepared = _prepare_aleo(call, proving, fee_record)
     emit(Receipt(id=prepared.transaction_id, protocol=plan.protocol,
                  status=Status.SOURCE_SUBMISSION_PENDING,
                  protocol_state={"routeId": plan.route_id, "preparedTransaction": prepared.serialized,
@@ -640,6 +670,7 @@ def _private_nonce(bridge, plan: Plan, resolved: ResolvedRoute, secret_nonce: st
 def execute(bridge, plan: Plan, *, on_checkpoint: Callable | None = None, proving: str = "delegate",
             mode: str | None = None, record: str | None = None, compliance_proofs: Any = None, merkle_proof: str | None = None,
             gas_payment_microcredits: int | None = None, secret_nonce: str | None = None,
+            dispatch_record: str | None = None, fee_record: Any = None,
             poll_seconds: float = 1.0, timeout_seconds: float = 120.0) -> Progress:
     """Commit funds on the source chain and return the transfer's ``Progress``.
 
@@ -664,6 +695,8 @@ def execute(bridge, plan: Plan, *, on_checkpoint: Callable | None = None, provin
     _require_unpaused(bridge, resolved.route)
     family = resolved.source_chain.family
     store = getattr(bridge, "checkpoints", None)
+    if not plan.private_transfer and (dispatch_record is not None or fee_record is not None):
+        raise ConfigurationError("Private records require a private Hyperlane withdrawal quote")
     transfer_id = plan.transfer_id or new_transfer_id()
     if plan.protocol == "cctp":
         plan = bridge.cctp.quote(plan).plan
@@ -704,6 +737,11 @@ def execute(bridge, plan: Plan, *, on_checkpoint: Callable | None = None, provin
 
     if plan.protocol == "hyperlane" and family == "aleo":
         _assert_sender(plan, _connected_aleo_address(bridge), family="aleo")
+        if plan.private_transfer:
+            return private_hl.execute_private_withdrawal(
+                bridge, plan, resolved, mode=mode, gas_payment_microcredits=gas_payment_microcredits,
+                record=record, dispatch_record=dispatch_record, merkle_proof=merkle_proof,
+                fee_record=fee_record, proving=proving, emit=emit)
         as_signer = _aleo_hyperlane_mode(mode)
         verification = _delivery_verification(bridge, plan, resolved)
         gas = gas_payment_microcredits
@@ -864,6 +902,11 @@ def get_status(bridge, plan: Plan, receipt: Receipt) -> Receipt:
         return bridge.verulink.get_status(plan, receipt)
     state = receipt.protocol_state
 
+    if private_hl.inbound(plan):
+        observed = private_hl.claim_status(bridge, plan, route, receipt)
+        if observed is not receipt or receipt.status not in (Status.SOURCE_CONFIRMING, Status.SOURCE_APPROVAL_PENDING):
+            return observed
+
     # 1. EVM approval → wallet boundary
     if receipt.status is Status.SOURCE_APPROVAL_PENDING and src.family == "evm":
         return _module(bridge, "eth", resolved.source_chain.id).source_status(plan, receipt)
@@ -920,6 +963,9 @@ def get_status(bridge, plan: Plan, receipt: Receipt) -> Receipt:
             raise DeliveryUnknownError(
                 f"No destination balance reader is configured for {dst.id}: bind the {dst.id} connection "
                 "whose address is the recipient, or confirm delivery out of band")
+        if plan.private_transfer and (not plan.amount_out or int(expected) != parse_decimal_amount(
+                plan.amount_out, resolved.destination_asset.decimals)):
+            raise CheckpointInvalidError("Delivery baseline differs from quoted private Hyperlane output")
         if current < int(before) + int(expected):
             return receipt
         return _clear_action(receipt, status=Status.COMPLETED)
@@ -1160,7 +1206,13 @@ def _plan_from_intent(registry: Registry, intent: dict[str, Any]) -> Plan:
                        destination_asset=intent["destination"]["asset"],
                        bridge_protocol=intent.get("bridgeProtocol"),
                        amount=intent["amount"], recipient=intent["recipient"], sender=intent.get("sender"),
-                       mint_mode=intent.get("mintMode", "public"), cctp=intent.get("cctp"))
+                       mint_mode=intent.get("mintMode"), cctp=intent.get("cctp"),
+                       commitment_hex=intent.get("commitmentHex"), private_transfer=intent.get("privateTransfer", False))
+        if plan.protocol == "hyperlane":
+            plan = replace(plan, private_fee_bps=intent.get("privateFeeBps"),
+                           dispatch_microcredits=intent.get("dispatchMicrocredits"), amount_out=intent.get("amountOut"),
+                           hook_payments=tuple(intent["hookPayments"]) if "hookPayments" in intent else None)
+            private_hl.validate_plan(registry, registry.route(plan.route_id), plan)
         if plan.protocol == "verulink" and intent.get("amountOut") is not None:
             amount_out = intent["amountOut"]
             if not isinstance(amount_out, str) or not 0 < parse_decimal_amount(amount_out, 6) <= plan.amount_atomic:
@@ -1320,11 +1372,13 @@ def _apply_destination_overlay(resolved: ResolvedRoute, cp: Checkpoint, receipt:
         return receipt
     if resolved.route.protocol == "cctp" and not destination.get("preparedTransaction"):
         return receipt.replace(status=Status.DESTINATION_CONFIRMING, destination_tx_id=destination.get("transactionId"))
-    if resolved.route.protocol != "xreserve" or resolved.destination_chain.family != "aleo":
+    private_claim = resolved.route.protocol == "hyperlane" and cp.intent.get("mintMode") == "private"
+    if (resolved.route.protocol != "xreserve" and not private_claim) or resolved.destination_chain.family != "aleo":
         raise CheckpointInvalidError(
             "Bridge checkpoint contains a destination transaction that is invalid for this route")
     prepared_dest = destination.get("preparedTransaction")
-    if prepared_dest and destination.get("transactionId"):
+    if prepared_dest and destination.get("transactionId") and (
+            not private_claim or prepared_dest.get("transactionId") != destination["transactionId"]):
         raise CheckpointInvalidError(
             "Bridge checkpoint cannot contain both prepared and submitted destination transactions")
     if destination.get("transactionId"):
@@ -1332,8 +1386,10 @@ def _apply_destination_overlay(resolved: ResolvedRoute, cp: Checkpoint, receipt:
     if prepared_dest:
         tx_id = _assert_prepared_id(prepared_dest.get("serializedTransaction"), str(prepared_dest.get("transactionId")),
                                     "prepared Aleo destination transaction")
-        receipt = receipt.replace(id=tx_id, status=Status.DESTINATION_ACTION_REQUIRED,
-                                  next_action={"kind": "xreserve-private-mint", "chainId": resolved.destination_chain.id},
+        kind = private_hl.CLAIM if private_claim else "xreserve-private-mint"
+        submitted = destination.get("transactionId")
+        receipt = receipt.replace(id=tx_id, status=Status.DESTINATION_CONFIRMING if submitted else Status.DESTINATION_ACTION_REQUIRED,
+                                  next_action=None if submitted else {"kind": kind, "chainId": resolved.destination_chain.id},
                                   protocol_state={**receipt.protocol_state,
                                                   "preparedDestinationTransaction": prepared_dest["serializedTransaction"]})
     return receipt
@@ -1367,9 +1423,12 @@ def progress_from_checkpoint(registry: Registry, checkpoint) -> Progress:
             f"Bridge checkpoint route {cp.route.get('id')} does not match the prepared route {plan.route_id}")
     resolved = resolve_route(registry, plan)
     try:
-        verification = _verification_from_delivery(cp.delivery_verification or {})
-        receipt = _reconstruct_source_receipt(plan, resolved, cp, verification)
-        receipt = _apply_destination_overlay(resolved, cp, receipt)
+        if private_hl.inbound(plan) and (cp.destination or not cp.source):
+            receipt = private_hl.private_receipt(cp, resolved)
+        else:
+            verification = _verification_from_delivery(cp.delivery_verification or {})
+            receipt = _reconstruct_source_receipt(plan, resolved, cp, verification)
+            receipt = _apply_destination_overlay(resolved, cp, receipt)
     except BridgeError as exc:
         receipt = Receipt(id=cp.receipt_id, protocol=plan.protocol, status=Status.FAILED,
                           protocol_state={"routeId": plan.route_id, "sourceError": str(exc)})
@@ -1407,6 +1466,10 @@ def recover(bridge, checkpoint, *, approval_replacement=None, destination_tx_id:
     src, dst = resolved.source_chain, resolved.destination_chain
     verification = _verification_from_delivery(cp.delivery_verification or {})
 
+    if private_hl.inbound(plan):
+        observed = private_hl.recover_private_claim(bridge, plan, resolved, cp, destination_tx_id=destination_tx_id)
+        if observed is not None:
+            return _finish(bridge, plan, observed, cp.id)
     if destination_tx_id is not None and plan.protocol != "verulink":
         raise ConfigurationError("destination_tx_id is only supported for Verulink")
     if plan.protocol == "cctp":
@@ -1423,6 +1486,9 @@ def recover(bridge, checkpoint, *, approval_replacement=None, destination_tx_id:
     if src.family in ("aleo", "solana"):
         receipt = _reconstruct_source_receipt(plan, resolved, cp, verification)
         if receipt.status is Status.SOURCE_SUBMISSION_PENDING:
+            if plan.private_transfer:
+                receipt = private_hl.recover_prepared_withdrawal(bridge, plan, receipt)
+                return _finish(bridge, plan, receipt, cp.id)
             return to_progress(plan, receipt)          # Aleo prepared, unbroadcast: no network read
         receipt = get_status(bridge, plan, receipt)
         return _finish(bridge, plan, receipt, cp.id)
@@ -1536,8 +1602,12 @@ def resume(bridge, progress: Progress, *, on_checkpoint: Callable | None = None,
             "SOURCE_SUBMISSION_PENDING); call wait() or recover() to refresh it")
     resolved = resolve_route(bridge.registry, plan)
     _require_active(resolved.route)
-    _require_unpaused(bridge, resolved.route)      # funds are not committed yet; a proved tx into a pause burns its fee
     _check_receipt(plan, receipt)
+    if private_hl.inbound(plan):
+        observed = private_hl.claim_status(bridge, plan, resolved.route, receipt)
+        if observed is not receipt:
+            return to_progress(plan, observed)
+    _require_unpaused(bridge, resolved.route)      # funds are not committed yet; a proved tx into a pause burns its fee
     emit = _Emitter(bridge, plan, on_checkpoint)
     state = receipt.protocol_state
     family = resolved.source_chain.family
@@ -1565,6 +1635,8 @@ def resume(bridge, progress: Progress, *, on_checkpoint: Callable | None = None,
                 "the exact proved bytes and never re-proves. Recover from the checkpoint written "
                 "between proving and broadcast, or start the transfer over if none exists.")
         tx_id = _assert_prepared_id(serialized, receipt.id)
+        if plan.private_transfer:
+            return private_hl.resume_private_withdrawal(bridge, plan, receipt, serialized=serialized, tx_id=tx_id, emit=emit)
         submit_serialized(bridge, serialized, tx_id)
         new_state: dict[str, Any] = {"routeId": plan.route_id}
         for key in ("destinationBalanceBeforeAtomic", "expectedDestinationIncreaseAtomic"):
@@ -1641,8 +1713,10 @@ def resume(bridge, progress: Progress, *, on_checkpoint: Callable | None = None,
 
 # ── complete ──────────────────────────────────────────────────────────────────
 
+
 def complete(bridge, progress: Progress, *, secret_nonce: str | None = None,
-             on_checkpoint: Callable | None = None, proving: str = "delegate", manual_mint: bool = False) -> Progress:
+             on_checkpoint: Callable | None = None, proving: str = "delegate", manual_mint: bool = False,
+             merkle_proof: str | None = None) -> Progress:
     """Claim a private USDCx or CCTP destination mint after refreshing delivery evidence.
 
     CCTP completion requires a destination signer and gas, but no secret nonce.
@@ -1699,6 +1773,8 @@ def complete(bridge, progress: Progress, *, secret_nonce: str | None = None,
     resolved = resolve_route(bridge.registry, plan)
     _require_unpaused(bridge, resolved.route, sides=("destination",))
     _check_receipt(plan, receipt)
+    if private_hl.inbound(plan):
+        return private_hl.complete_private_claim(bridge, plan, receipt, resolved.route, secret_nonce, merkle_proof, proving, on_checkpoint)
     action = receipt.next_action or {}
     if (receipt.status is not Status.DESTINATION_ACTION_REQUIRED
             or action.get("kind") != "xreserve-private-mint"

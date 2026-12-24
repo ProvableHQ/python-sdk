@@ -76,7 +76,15 @@ class Checkpoint:
         transfer_id = data.get("transferId") if is_transfer_id(data.get("transferId")) else None
         source = data.get("source") or None
         destination = data.get("destination") or None
-        receipt_id = data.get("receiptId") or _derive_id(source, destination)
+        receipt_id = data.get("receiptId")
+        if not receipt_id:
+            try:
+                receipt_id = _derive_id(source, destination)
+            except CheckpointInvalidError:
+                commitment = data["intent"].get("commitmentHex")
+                if not isinstance(commitment, str) or not commitment:
+                    raise
+                receipt_id = commitment
         return cls(version=1, receipt_id=receipt_id, intent=dict(data["intent"]),
                    route=dict(data["route"]), source=source, destination=destination,
                    delivery_verification=data.get("deliveryVerification") or None, journal_id=journal_id,
@@ -202,6 +210,11 @@ def create_checkpoint(plan: Plan, receipt: Receipt, registry: Registry) -> Check
             destination["preparedTransaction"] = {"transactionId": receipt.id,
                                                   "serializedTransaction": prepared_destination}
 
+    if plan.commitment_hex and (prepared_destination or state.get("partialClaimTxId")):
+        destination = destination or {}
+        for name in ("partialClaimTxId", "preparedClaimAmountAtomic"):
+            if isinstance(state.get(name), str):
+                destination[name] = state[name]
     src_asset = registry.asset(plan.source_asset_id)
     dst_asset = registry.asset(plan.destination_asset_id)
     intent: dict[str, Any] = {
@@ -214,6 +227,14 @@ def create_checkpoint(plan: Plan, receipt: Receipt, registry: Registry) -> Check
     if plan.cctp is not None:
         from dataclasses import asdict
         intent["cctp"] = asdict(plan.cctp)
+    if plan.protocol == "hyperlane":
+        if plan.commitment_hex is not None:
+            intent["commitmentHex"] = plan.commitment_hex
+        if plan.private_transfer:
+            intent["privateTransfer"] = True
+            if plan.private_fee_bps is not None:
+                intent.update(privateFeeBps=plan.private_fee_bps, dispatchMicrocredits=plan.dispatch_microcredits,
+                              amountOut=plan.amount_out, hookPayments=list(plan.hook_payments or ()))
     if plan.protocol == "verulink" and plan.amount_out is not None:
         intent["amountOut"] = plan.amount_out
     if sender:

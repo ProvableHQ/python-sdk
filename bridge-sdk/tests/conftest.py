@@ -180,6 +180,15 @@ class FakeNetwork:
         from aleo.facade.errors import TransactionNotFound
         raise TransactionNotFound(tx_id)
 
+    def get_transaction(self, tx_id: str) -> Any:
+        """Script via ``FakeAleo.unconfirmed_transactions[tx_id]`` (or confirmed); else TransactionNotFound."""
+        if tx_id in self._aleo.confirmed_transactions:
+            return self._aleo.confirmed_transactions[tx_id]
+        if tx_id in self._aleo.unconfirmed_transactions:
+            return self._aleo.unconfirmed_transactions[tx_id]
+        from aleo.facade.errors import TransactionNotFound
+        raise TransactionNotFound(tx_id)
+
 
 class FakeProcess:
     def __init__(self, aleo: "FakeAleo") -> None:
@@ -219,6 +228,7 @@ class FakeAleo:
         self.mapping_reads: list = []
         self.tree_reads: list = []
         self.confirmed_transactions: dict[str, Any] = {}      # tx id -> confirmed-transaction JSON (script for get_confirmed_transaction)
+        self.unconfirmed_transactions: dict[str, Any] = {}    # tx id -> unconfirmed/mempool transaction JSON (script for get_transaction)
         self.confirmed_transaction_queries: list = []
         self.duplicate_on_submit = False
         self.delegate_returns_id_only = False
@@ -263,14 +273,14 @@ def default_mappings() -> dict:
                                   "pause": {}},
         "arc20_wbtc.aleo": {"balances": {SIGNER: "10000u128"}, "pause__": {}},
         "arc20_eth.aleo": {"balances": {}, "pause__": {}},
-        "arc20_usdt.aleo": {"pause__": {}}, "arc20_sol.aleo": {"pause__": {}},
+        "shield_arc22_usdt.aleo": {"pause__": {}}, "arc20_sol.aleo": {"pause__": {}},
         "shield_arc22_bat.aleo": {"pause__": {}}, "shield_arc22_usdg.aleo": {"pause__": {}}, "shield_arc22_zec.aleo": {"pause__": {}},
         "shield_arc22_jitosol.aleo": {"pause__": {}}, "shield_arc22_nvdax.aleo": {"pause__": {}},
         **{f"shield_arc22_{key}.aleo": {"pause__": {}} for key in ("hype", "paxg", "tslax", "spyx", "qqqx")},
         # every pause switch open, every far router enrolled (mainnet conventions as of 2026-10-30)
         "hyp_warp_token_eth_v2.aleo": _warp("pause", ETH_DOMAIN),
         "hyp_warp_token_wbtc_v2.aleo": _warp("pause", ETH_DOMAIN),
-        "hyp_warp_token_usdt_v2.aleo": _warp("pause", ETH_DOMAIN),
+        "hyp_warp_token_usdt_v3.aleo": _warp("pause__", ETH_DOMAIN),
         "hyp_warp_token_sol_v2.aleo": _warp("pause", SOL_DOMAIN),
         "hyp_warp_token_bat_v2.aleo": _warp("pause__", ETH_DOMAIN, SOL_DOMAIN),
         "hyp_warp_token_usdg_v2.aleo": _warp("pause__", ETH_DOMAIN, SOL_DOMAIN),

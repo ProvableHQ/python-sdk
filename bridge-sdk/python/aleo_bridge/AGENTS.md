@@ -8,7 +8,7 @@ over reviewed Hyperlane, Verulink, Circle xReserve and native-USDC CCTP deployme
 (`pip install aleo-bridge-sdk`, imports as `aleo_bridge`).
 MCP alternative: `python -m aleo_bridge.mcp` exposes the same lifecycle as
 tools; `aleo_bridge.agent.bridge_tools()` gives Claude-shape tool schemas.
-Registry version `2026-12-10.hyperlane-set-b-admin-owners.1`.
+Registry version `2026-12-23.hyperlane-private-mainnet.1`.
 CCTP supports Arc ↔ Ethereum/Base/Arbitrum. Pass `cctp={"speed": "fast",
 "forwarding": True, "max_fee": "0.1"}` to quote; execute the returned plan to retain its ceiling.
 Use `Bridge(..., evm={"arc": Ethereum(...), "base": Ethereum(...)})` for route-selected connections.
@@ -68,9 +68,13 @@ back are dict entries instead — ``{"next": "failed", "error", "error_type"}`` 
 when no store is bound. Finish any entry with ``recover`` → ``wait`` / ``resume`` / ``complete``,
 never by starting a new transfer.
 
-### `quote(self, *, source_chain: 'str | None' = None, source_asset: 'str | None' = None, destination_chain: 'str | None' = None, destination_asset: 'str | None' = None, bridge_protocol: 'str | None' = None, route=None, amount=None, amount_atomic=None, recipient: 'str', sender: 'str | None' = None, mint_mode: 'str' = 'public', secret_nonce: 'str | None' = None, cctp=None)`
+### `quote(self, *, source_chain: 'str | None' = None, source_asset: 'str | None' = None, destination_chain: 'str | None' = None, destination_asset: 'str | None' = None, bridge_protocol: 'str | None' = None, route=None, amount=None, amount_atomic=None, recipient: 'str', sender: 'str | None' = None, mint_mode: 'str | None' = None, secret_nonce: 'str | None' = None, cctp=None, commitment_hex: 'str | None' = None, private_transfer: 'bool' = False)`
 
 Price a transfer and get the plan that ``execute`` takes. Nothing is signed.
+
+For private Hyperlane deposits pass a fresh wallet-issued ``commitment_hex``.
+For private Hyperlane withdrawals use ``private_transfer=True`` to price the
+token deduction and both dispatch hooks. Default delivery remains public.
 
 Name the route the way veil's ``quote`` does: ``source_chain`` + ``source_asset``
 + ``destination_chain`` (``"ethereum"``, ``"usdc"``, ``"aleo"``), adding
@@ -96,9 +100,12 @@ Verulink supports public ALEO
 between Aleo and BSC; both directions require a destination claim.
 Unpriced network gas has ``Fee.amount=None``, never zero.
 
-### `execute(self, plan, *, on_checkpoint=None, proving: 'str' = 'delegate', mode: 'str | None' = None, record: 'str | None' = None, compliance_proofs: 'ComplianceProofs' = None, merkle_proof: 'str | None' = None, gas_payment_microcredits: 'int | None' = None, secret_nonce: 'str | None' = None, poll_seconds: 'float' = 1.0, timeout_seconds: 'float' = 120.0)`
+### `execute(self, plan, *, on_checkpoint=None, proving: 'str' = 'delegate', mode: 'str | None' = None, record: 'str | None' = None, compliance_proofs: 'ComplianceProofs' = None, merkle_proof: 'str | None' = None, gas_payment_microcredits: 'int | None' = None, secret_nonce: 'str | None' = None, dispatch_record: 'str | None' = None, fee_record: 'Any' = None, poll_seconds: 'float' = 1.0, timeout_seconds: 'float' = 120.0)`
 
-Commit funds on the source chain for ``quote.plan``; returns ``Progress``.
+Commit funds on the source chain for ``quote.plan`` and return ``Progress``.
+
+A private Hyperlane quote spends a token ``record`` and a credits
+``dispatch_record``. A private execution ``fee_record`` must be distinct.
 
 Runs approval(s) → deposit / dispatch / burn, emitting a ``Checkpoint`` to
 ``on_checkpoint`` (and the bound store) at every boundary — including
@@ -154,9 +161,12 @@ identity store; pass ``secret_nonce`` only if the deposit was made with one.
 Refuses with ``RoutePausedError`` / ``PauseCheckError`` when a pause
 switch on either end reads paused or cannot be read.
 
-### `complete(self, progress, *, secret_nonce: 'str | None' = None, on_checkpoint=None, proving: 'str' = 'delegate', manual_mint: 'bool' = False)`
+### `complete(self, progress, *, secret_nonce: 'str | None' = None, on_checkpoint=None, proving: 'str' = 'delegate', manual_mint: 'bool' = False, merkle_proof: 'str | None' = None)`
 
-Claim a private USDCx, native-USDC CCTP, or public Verulink destination.
+Claim a private Hyperlane, private USDCx, native-USDC CCTP, or public Verulink destination.
+
+A local Hyperlane claim requires the original ``secret_nonce``. Optionally
+pass a fresh ``merkle_proof`` for the recipient. No nonce is stored.
 
 A private USDCx mint to the bridge's own account needs no ``secret_nonce``:
 the scalar comes from the bound identity store, re-derived from the view

@@ -5,12 +5,14 @@ de7892293b5d125e9342085def3571a9d59bc6c1 (registry version 2026-12-04.hyperlane-
 Aleo configuration owners were refreshed from app_metadata[true] on 2026-12-07.
 HYPE, PAXG, TSLAx, SPYx and QQQx come from veil PR #240 at a5a7f141a7086ef3748edd2e420c0633e54c546b
 (registry version 2026-12-10.hyperlane-set-b-admin-owners.1); their data is ``_set_b_deployments``.
+Private Hyperlane mainnet metadata and the USDT v3 ARC-22 migration come from veil PR #223 at
+90c2c36de4d32df275d85ba2a1e50d3ea335c7a9 (registry version 2026-12-23.hyperlane-private-mainnet.1).
 Every key keeps veil's camelCase spelling so the brief and veil tests stay the source of truth."""
 from __future__ import annotations
 
 from ._set_b_deployments import SET_B_WARP_DEPLOYMENTS
 
-REGISTRY_VERSION = "2026-12-10.hyperlane-set-b-admin-owners.1"
+REGISTRY_VERSION = "2026-12-23.hyperlane-private-mainnet.1"
 
 EVM_ADDRESS = "^0x[0-9a-fA-F]{40}$"
 SOLANA_ADDRESS = "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
@@ -65,9 +67,9 @@ ASSETS = [
                  "tokenId": "aleo1240fsvz2dhmj0cdtt8mc0yc8um9fmu236rqcl2qnlj9703hd2vpsdwyrtf"},
      "addressValidationRegex": ALEO_ADDRESS, "privacy": {"kind": "arc20", "program": "arc20_wbtc.aleo"}},
     {"id": "aleo/usdt", "key": "usdt", "chainId": "aleo", "symbol": "USDT", "name": "Hyperlane USDT", "decimals": 6, "kind": "token",
-     "locator": {"kind": "aleo-program", "value": "hyp_warp_token_usdt_v2.aleo",
-                 "tokenId": "aleo18yynfz0lrfx0tund540vy2z7gju7ekgqsueg5jgu28mpm2z42ufq7qua8y"},
-     "addressValidationRegex": ALEO_ADDRESS, "privacy": {"kind": "arc20", "program": "arc20_usdt.aleo"}},
+     "locator": {"kind": "aleo-program", "value": "hyp_warp_token_usdt_v3.aleo",
+                 "tokenId": "aleo1k2n4g0wr9ndczuqcut7l38njknck8nd2m5x2d6lx94pad8765sqqrqggjv"},
+     "addressValidationRegex": ALEO_ADDRESS, "privacy": {"kind": "arc22", "program": "shield_arc22_usdt.aleo"}},
     {"id": "aleo/sol", "key": "sol", "chainId": "aleo", "symbol": "SOL", "name": "Hyperlane SOL", "decimals": 9, "kind": "token",
      "locator": {"kind": "aleo-program", "value": "hyp_warp_token_sol_v2.aleo",
                  "tokenId": "aleo1aa0zt0vg9uwknekpqeefkvad55swp7833wc5crp2prv0lm4djuxs5r7k6v"},
@@ -193,7 +195,7 @@ USDT_HYPERLANE_METADATA = {
     "routerAddress": "0x3C2064D78e4578E8F936E3db42aEF044E33FBF31",
     "routerType": "collateral",
     "tokenAddress": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
-    "destinationRouter": "hyp_warp_token_usdt_v2.aleo/aleo18yynfz0lrfx0tund540vy2z7gju7ekgqsueg5jgu28mpm2z42ufq7qua8y",
+    "destinationRouter": "hyp_warp_token_usdt_v3.aleo/aleo1k2n4g0wr9ndczuqcut7l38njknck8nd2m5x2d6lx94pad8765sqqrqggjv",
     "requiresApprovalReset": True,
 }
 
@@ -434,15 +436,15 @@ ALEO_ETH_APP_METADATA = {
 }
 ALEO_USDT_APP_METADATA = {
     "aleoAppMetadataVerified": True,
-    "aleoProgramSource": "https://explorer.provable.com/program/hyp_warp_token_usdt_v2.aleo",
-    "aleoAppMetadataSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_usdt_v2.aleo/mapping/app_metadata/true",
-    "aleoAppMetadataReviewedAt": "2026-08-17",
-    "aleoProgramEdition": 1,
+    "aleoProgramSource": "https://explorer.provable.com/program/hyp_warp_token_usdt_v3.aleo",
+    "aleoAppMetadataSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_usdt_v3.aleo/mapping/app_metadata/true",
+    "aleoAppMetadataReviewedAt": "2026-12-23",
+    "aleoProgramEdition": 0,
     "aleoTokenType": "1",
-    "aleoTokenOwner": "aleo1l3gwacmjruxryy9c7c4fn0acyzprf29hucrvthw7f63lpyhd5y9srydq8z",
+    "aleoTokenOwner": "aleo1uq6qflrmqpmzj4wexqfvfsahdsenfvhzpeffhv08hwqmraxzt59sw3krpa",
     "aleoIsm": ZERO_ADDRESS,
     "aleoHook": ZERO_ADDRESS,
-    "aleoTokenId": "8295938150000417034830036849466229528602563851235385582732969109393809606969field",
+    "aleoTokenId": "291271808523241830038895555606968818070777308163168944418747769605774944178field",
     "aleoLocalDecimals": 6,
     "aleoRemoteDecimals": 18,
     "aleoScale": "1000000000000",
@@ -572,7 +574,7 @@ ALEO_WBTC_REMOTE_ROUTER = {
 }
 ALEO_USDT_ETHEREUM_REMOTE_ROUTER = {
     "aleoRemoteRouterVerified": True,
-    "aleoRemoteRouterSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_usdt_v2.aleo/mapping/remote_routers/1u32",
+    "aleoRemoteRouterSource": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_usdt_v3.aleo/mapping/remote_routers/1u32",
     "aleoRemoteRouterReviewedAt": "2026-08-17",
     "aleoSampleTransferSource": "https://explorer.provable.com/transaction/at19caeeee8v3xc4kfwen4tx89f0tnggrpjp0anrhq2ca3y82xr9q8qyz8a9r",
     "aleoSampleTransferDestinationDomain": 56,
@@ -778,7 +780,7 @@ ROUTES = [
     _route("hyperlane:ethereum/usdt->aleo/usdt", "hyperlane", "mainnet", "ethereum/usdt", "aleo/usdt", "active", "USDT/aleo",
            {**USDT_HYPERLANE_METADATA, **ALEO_MAILBOX_METADATA}),
     _route("hyperlane:aleo/usdt->ethereum/usdt", "hyperlane", "mainnet", "aleo/usdt", "ethereum/usdt", "active", "USDT/aleo",
-           {**USDT_HYPERLANE_METADATA, **_aleo_hyperlane_placeholders("hyp_warp_token_usdt_v2.aleo", 1),
+           {**USDT_HYPERLANE_METADATA, **_aleo_hyperlane_placeholders("hyp_warp_token_usdt_v3.aleo", 1),
             **ALEO_USDT_APP_METADATA, **ALEO_USDT_ETHEREUM_REMOTE_ROUTER, **ALEO_WITHDRAWAL_ACTIVATION}),
     _route("hyperlane:ethereum/bat->aleo/bat", "hyperlane", "mainnet", "ethereum/bat", "aleo/bat", "active", "BAT/aleo",
            {**BAT_HYPERLANE_METADATA, **ALEO_MAILBOX_METADATA}, BAT_HYPERLANE_CONFIG_SOURCE),
@@ -874,3 +876,42 @@ for _deployment in SET_B_WARP_DEPLOYMENTS:
                        "symbol": _deployment["symbol"], "name": _deployment["name"], "decimals": _leg["decimals"],
                        "kind": _leg["kind"], "locator": _leg["locator"],
                        "addressValidationRegex": SOLANA_ADDRESS if _leg["chainId"] == "solana" else EVM_ADDRESS})
+
+# Reviewed mainnet private Hyperlane metadata (Veil PR #223 @ 90c2c36de, pinning Shield Core b3eab7ee).
+# Additive on all 34 active mainnet non-ALEO Hyperlane routes; native ALEO stays public-only.
+_MAINNET_PRIVATE_HYPERLANE_COMMIT = "b3eab7ee724d931ce1d4355b6f9a12670179e9b7"
+_SHIELD_FREEZELIST_PROGRAM = "shield_arc22_freezelist.aleo"
+_ASSETS_BY_ID = {asset["id"]: asset for asset in ASSETS}
+for _entry in ROUTES:
+    if (_entry["protocol"] != "hyperlane" or _entry["availability"] != "active"
+            or _entry["environment"] != "mainnet" or _entry["metadata"].get("aleoPlaceholderConfiguration")):
+        continue
+    _inbound = _entry["destinationAssetId"].startswith("aleo/")
+    _aleo_asset = _ASSETS_BY_ID[_entry["destinationAssetId"] if _inbound else _entry["sourceAssetId"]]
+    _locator, _privacy = _aleo_asset.get("locator"), _aleo_asset.get("privacy")
+    if not _locator or not _privacy:
+        continue
+    _warp = _locator["value"]
+    if _inbound:
+        if _locator.get("tokenId"):
+            _entry["metadata"].setdefault("destinationRouter", f"{_warp}/{_locator['tokenId']}")
+        _entry["metadata"].update({
+            "privateMintEncoding": "address_commitment_v1",
+            "privateMintAbi": "claim_private_v1",
+            "privateMintProgram": _warp,
+            "privateMintMapping": "claimable",
+            "privateMintFreezelistProgram": _SHIELD_FREEZELIST_PROGRAM,
+            "privateMintCommit": _MAINNET_PRIVATE_HYPERLANE_COMMIT,
+        })
+    else:
+        _entry["metadata"].update({
+            "aleoPrivateTransferAbi": "transfer_remote_private_v1",
+            "aleoPrivateTransferCommit": _MAINNET_PRIVATE_HYPERLANE_COMMIT,
+            "aleoPrivateTransferFeeMapping": "private_transfer_fee_bps__",
+            "aleoPrivateTransferFeeKey": "false",
+            "aleoPrivateTransferExecutionVerified": True,
+            "aleoPrivateTransferTokenProgram": _privacy["program"],
+            "aleoPrivateTransferFreezelistProgram": _SHIELD_FREEZELIST_PROGRAM,
+            "aleoPrivateTransferPauseMapping": "bridge_pause",
+            "aleoPrivateTransferPauseKey": "true",
+        })

@@ -26,13 +26,20 @@ def _wallet_executor(registry: Registry, source: Asset) -> str:
 
 
 def build_plan(registry: Registry, route: Route, *, amount_atomic: int, recipient: str, sender: str | None,
-               mint_mode: str = "public", cctp=None) -> Plan:
+               mint_mode: str = "public", cctp=None, commitment_hex: str | None = None) -> Plan:
     """Build the ``Plan`` for one bridge route (mirrors veil ``prepare`` steps, brief §2.1)."""
     source: Asset = registry.asset(route.source_asset_id)
     destination: Asset = registry.asset(route.destination_asset_id)
     if mint_mode not in ("public", "record", "private"):
         raise BridgeError(f"mint_mode must be public, record or private; got {mint_mode!r}")
-    if mint_mode != "public" and route.protocol != "xreserve":
+    private_deposit = (route.protocol == "hyperlane" and mint_mode == "private"
+                       and registry.chain(destination.chain_id).family == "aleo")
+    if private_deposit:
+        from ._private_hyperlane import private_mint_metadata
+        private_mint_metadata(registry, route)
+        if not commitment_hex:
+            raise BridgeError("Private Hyperlane mint_mode requires commitment_hex")
+    if mint_mode != "public" and route.protocol != "xreserve" and not private_deposit:
         raise BridgeError("mint_mode other than public applies only to xReserve deposits to Aleo")
     if amount_atomic <= 0:
         raise BridgeError("amount_atomic must be positive")
@@ -80,10 +87,12 @@ def build_plan(registry: Registry, route: Route, *, amount_atomic: int, recipien
             Step("source-dispatch", "dispatch", wallet, True),
             Step("message-delivery", "wait-delivery", "protocol", False),
             Step("destination-confirmation", "confirm-delivery", "protocol", False))
+        if private_deposit:
+            steps = (*steps[:-1], Step("destination-claim", "claim", "aleo-wallet", False), steps[-1])
     return Plan(route_id=route.id, registry_version=registry.version, protocol=route.protocol,
                 environment=route.environment, source_asset_id=source.id, destination_asset_id=destination.id,
                 amount=format_decimal_amount(amount_atomic, source.decimals), amount_atomic=amount_atomic,
-                recipient=recipient, sender=sender, mint_mode=mint_mode, steps=steps, cctp=options)
+                recipient=recipient, sender=sender, mint_mode=mint_mode, steps=steps, cctp=options, commitment_hex=commitment_hex)
 
 
 __all__ = ["WALLET_EXECUTOR_BY_FAMILY", "build_plan"]

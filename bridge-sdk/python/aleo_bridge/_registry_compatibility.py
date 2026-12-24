@@ -26,7 +26,31 @@ PRE_VERULINK_VERSION = "2026-09-30.hyperlane-bat-usdg-zec.1"
 PRE_JITOSOL_NVDAX_VERSION = "2026-11-04.verulink-bsc.1"
 PRE_OWNER_METADATA_VERSION = "2026-12-04.hyperlane-nvdax.1"
 PRE_SET_B_VERSION = "2026-12-07.hyperlane-owner-metadata.1"
-CURRENT_VERSION = "2026-12-10.hyperlane-set-b-admin-owners.1"
+PRE_PRIVATE_HYPERLANE_VERSION = "2026-12-10.hyperlane-set-b-admin-owners.1"
+CURRENT_VERSION = "2026-12-23.hyperlane-private-mainnet.1"
+
+# Additive private Hyperlane activation metadata does not change public transfer wire bytes;
+# strip only these keys when validating compatibility against prior snapshots (mirrors veil compatibility.ts).
+_ADDITIVE_PRIVATE_HYPERLANE_KEYS = frozenset({
+    "privateMintEncoding",
+    "privateMintAbi",
+    "privateMintProgram",
+    "privateMintMapping",
+    "privateMintFreezelistProgram",
+    "privateMintCommit",
+    "aleoPrivateTransferAbi",
+    "aleoPrivateTransferCommit",
+    "aleoPrivateTransferFeeMapping",
+    "aleoPrivateTransferFeeKey",
+    "aleoPrivateTransferExecutionVerified",
+    "aleoPrivateTransferTokenProgram",
+    "aleoPrivateTransferFreezelistProgram",
+    "aleoPrivateTransferPauseMapping",
+    "aleoPrivateTransferPauseKey",
+})
+_SOLANA_SOL_DESTINATION_ROUTER = (
+    "hyp_warp_token_sol_v2.aleo/aleo1aa0zt0vg9uwknekpqeefkvad55swp7833wc5crp2prv0lm4djuxs5r7k6v"
+)
 
 
 def route_fingerprint(registry: Registry, route_id: str) -> str:
@@ -44,7 +68,15 @@ def route_fingerprint(registry: Registry, route_id: str) -> str:
             del domains["hyperlane"]
         chain["protocol_domains"] = {route.protocol: domains[route.protocol]} if route.protocol in domains else {}
         chains.append(chain)
-    snapshot = {"route": asdict(route), "assets": [asdict(a) for a in assets], "chains": chains}
+    route_dict = asdict(route)
+    if isinstance(route_dict.get("metadata"), dict):
+        route_dict["metadata"] = {
+            k: v for k, v in route_dict["metadata"].items()
+            if k not in _ADDITIVE_PRIVATE_HYPERLANE_KEYS
+            and not (route.id == "hyperlane:solana/sol->aleo/sol"
+                     and k == "destinationRouter" and v == _SOLANA_SOL_DESTINATION_ROUTER)
+        }
+    snapshot = {"route": route_dict, "assets": [asdict(a) for a in assets], "chains": chains}
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":"),
                                     ensure_ascii=False).encode()).hexdigest()
 
@@ -52,15 +84,27 @@ def route_fingerprint(registry: Registry, route_id: str) -> str:
 def is_registry_version_compatible(registry: Registry, version: str | None, route_id: str | None) -> bool:
     """Whether a plan/checkpoint saved under *version* may use *registry*'s *route_id*.
 
-    Exact version: yes. A reviewed prior snapshot (:data:`LEGACY_VERSION`, :data:`PREVIOUS_VERSION`):
-    only when that snapshot pinned the route and the live fingerprint still matches it. Anything
-    else — an unknown label, a newer version than this client's, a route the snapshot did not
-    have (or had with a different deployment / availability) — is incompatible.
+    Exact version: yes. A reviewed prior snapshot (:data:`LEGACY_VERSION`, :data:`PREVIOUS_VERSION`,
+    etc.): only when that snapshot pinned the route and the live fingerprint still matches it.
+    A custom extension registry (e.g. :data:`TESTNET_ETH_REGISTRY`) also accepts unchanged
+    :data:`CURRENT_VERSION` routes whose live fingerprint matches :data:`DEFAULT_REGISTRY`.
+    Anything else — an unknown label, a newer version than this client's, a route the snapshot
+    did not have (or had with a different deployment / availability) — is incompatible.
     """
     if route_id is None or version is None:
         return False
     if version == registry.version:
         return True
+    if version == CURRENT_VERSION:
+        from .registry import DEFAULT_REGISTRY
+        if registry.version == DEFAULT_REGISTRY.version:
+            return True
+        if registry.version == "2026-12-23.testnet-private-eth.1":
+            try:
+                return route_fingerprint(registry, route_id) == route_fingerprint(DEFAULT_REGISTRY, route_id)
+            except (BridgeError, TypeError, ValueError, KeyError):
+                return False
+        return False
     pinned = KNOWN_ROUTE_HASHES.get(version)
     if pinned is None or route_id not in pinned:
         return False
@@ -203,8 +247,26 @@ PRE_SET_B_ROUTE_HASHES: dict[str, str] = {
     "hyperlane:aleo/nvdax->solana/nvdax": "280f99a08dd744b96a2be8e509ce6a6bfb04e2d1c6a4c451893e04862fc0d358",
 }
 
+# Captured from Python SDK 2ed556b1 before private Hyperlane mainnet activation and USDT v3 migration.
+PRE_PRIVATE_HYPERLANE_ROUTE_HASHES: dict[str, str] = {
+    **PRE_SET_B_ROUTE_HASHES,
+    "hyperlane:hyperevm/hype->aleo/hype": "f11b4853ee427f2b8f74ef22fa00575b1e834a719e24ff49539612898af46158",
+    "hyperlane:aleo/hype->hyperevm/hype": "940e6e8d0d863ecc27b41a5d5c345e5b4e33115f297cd7db8bab583ef6542f93",
+    "hyperlane:ethereum/paxg->aleo/paxg": "c8ff210d34171571f71b1223b008b4cc96c1303e233a3468d479c31d56d6dbed",
+    "hyperlane:aleo/paxg->ethereum/paxg": "0f772cd7406292fa408251c84dc541be8887f7bdccf53bd2e2eb01042d33b292",
+    "hyperlane:solana/paxg->aleo/paxg": "995f9e51319635622bff43548740db4db3007627e7bf8f26a038fbfeef8035fa",
+    "hyperlane:aleo/paxg->solana/paxg": "35aebf7921cb09d14c0d30936dec2f1d27fe6db25b054f590eae9b0674922565",
+    "hyperlane:solana/tslax->aleo/tslax": "cfdae4b2a89c4ce8532ebfad959f8ecb3c136edc66f191079c47b993581f4cc3",
+    "hyperlane:aleo/tslax->solana/tslax": "632578fb7fe20bb115846c6938c5dcbbc5942264b5167fb22d780ee7126ce569",
+    "hyperlane:solana/spyx->aleo/spyx": "d96552e227425c47de7b7eef350e3ca6d6dee68a4e5ef6f946b63c356841ad10",
+    "hyperlane:aleo/spyx->solana/spyx": "fdd90c2fa38a7f49f6568fd1fb972334d934d463d1cc126a588eee691f6a",
+    "hyperlane:solana/qqqx->aleo/qqqx": "d5b080433bb5baf8e1b663be776de8c6b25cffdfa03d6c24db6153b7a5f2ca51",
+    "hyperlane:aleo/qqqx->solana/qqqx": "bcacc70d18369de5db7c9ccafa55e32de90eea7ef2a048a9093b72e348859cee",
+}
+
 #: Every reviewed prior snapshot a newer registry still accepts unchanged routes from.
 KNOWN_ROUTE_HASHES: dict[str, dict[str, str]] = {
+    PRE_PRIVATE_HYPERLANE_VERSION: PRE_PRIVATE_HYPERLANE_ROUTE_HASHES,
     PRE_SET_B_VERSION: PRE_SET_B_ROUTE_HASHES,
     PRE_OWNER_METADATA_VERSION: PRE_OWNER_METADATA_ROUTE_HASHES,
     PRE_JITOSOL_NVDAX_VERSION: PRE_JITOSOL_NVDAX_ROUTE_HASHES,
@@ -213,5 +275,6 @@ KNOWN_ROUTE_HASHES: dict[str, dict[str, str]] = {
     PREVIOUS_VERSION: PREVIOUS_ROUTE_HASHES,
 }
 
-__all__ = ["CURRENT_VERSION", "KNOWN_ROUTE_HASHES", "LEGACY_ROUTE_HASHES", "LEGACY_VERSION", "PREVIOUS_ROUTE_HASHES",
-           "PREVIOUS_VERSION", "is_registry_version_compatible", "route_fingerprint"]
+__all__ = ["CURRENT_VERSION", "KNOWN_ROUTE_HASHES", "LEGACY_ROUTE_HASHES", "LEGACY_VERSION",
+           "PRE_PRIVATE_HYPERLANE_ROUTE_HASHES", "PRE_PRIVATE_HYPERLANE_VERSION",
+           "PREVIOUS_ROUTE_HASHES", "PREVIOUS_VERSION", "is_registry_version_compatible", "route_fingerprint"]

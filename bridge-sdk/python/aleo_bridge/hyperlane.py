@@ -6,7 +6,7 @@ Seven-input ``transfer_remote`` with allowance slot 0 = live IGP payment; IGP qu
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from . import encoding as enc
 from ._calls import AleoCall
@@ -18,6 +18,7 @@ from .units import format_decimal_amount, parse_decimal_amount, resolve_amount
 
 if TYPE_CHECKING:  # pragma: no cover
     from .client import Bridge
+    from .types import Plan
 
 MAX_U64 = (1 << 64) - 1
 GAS_QUOTE_SCALE = 10_000_000_000          # fixed by hyp_hook_manager.aleo post_dispatch
@@ -139,6 +140,93 @@ class HyperlaneModule:
         except (ValueError, InvalidRecipientError) as exc:
             raise ConfigurationError("Hyperlane delivery requires a 32-byte message id") from exc
         return self._bridge.mapping_value(self._mailbox_program(), "deliveries", enc.hyperlane_delivery_key(raw)) is not None
+
+    def claimable_amount(self, route: str, commitment_hex: str) -> int | None:
+        """Return destination atomic units, including zero for a previously claimed encoding."""
+        from ._private_hyperlane import claimable
+        return claimable(self._bridge, self._bridge.registry.route(route), commitment_hex)
+
+    def scan_address_encodings(self, route: str, derive: Callable[[int], str], *, start_counter: int = 0,
+                               max_counters: int = 100, cancelled: Callable[[], bool] | None = None) -> dict[str, Any]:
+        """Read existing public encodings. The callback must never reserve a new identity."""
+        from ._private_hyperlane import _read_claimable, private_mint_metadata
+        if (type(start_counter) is not int or not 0 <= start_counter < 2**32
+                or type(max_counters) is not int or not 1 <= max_counters <= 100_000
+                or not callable(derive)):
+            raise ConfigurationError("Expected a u32 start counter and 1 through 100000 checks")
+        resolved = self._bridge.registry.route(route)
+        if resolved.environment != self._bridge.network:
+            raise ConfigurationError("Expected an inbound private route on the client network")
+        meta = private_mint_metadata(self._bridge.registry, resolved)
+        found = []
+        counter = start_counter
+        while counter < min(start_counter + max_counters, 2**32):
+            if cancelled and cancelled():
+                break
+            commitment = derive(counter)
+            if cancelled and cancelled():
+                break
+            amount = _read_claimable(self._bridge, meta["program"], meta["mapping"], commitment)
+            if amount is not None:
+                found.append(dict(counter=counter, commitment_hex=commitment, claimable_amount=amount))
+            counter += 1
+        return dict(entries=found, next_counter=counter if counter < 2**32 else None)
+
+    def private_grants(self, plan: "Plan") -> list[dict[str, Any]]:
+        """Return the exact wallet adapter algorithm grants for a reviewed private plan."""
+        from . import _private_hyperlane as private
+        from .lifecycle import resolve_route
+        route = resolve_route(self._bridge.registry, plan).route
+        if not (plan.private_transfer or plan.commitment_hex):
+            raise ConfigurationError("Expected a private Hyperlane plan")
+        meta = (private.private_transfer_metadata(self._bridge.registry, route) if plan.private_transfer
+                else private.private_mint_metadata(self._bridge.registry, route))
+        function = "transfer_remote_private" if plan.private_transfer else "claim_private"
+        target = {"program": meta["program"], "function": function}
+        grants = [] if plan.private_transfer else [
+            dict(target, algorithm="route-bound-commitment-secret", inputPosition=3)]
+        return [*grants, dict(target, algorithm="program-freezelist-exclusion-proof",
+                              inputPosition=9 if plan.private_transfer else 4,
+                              argConstraints={"freezelistProgram": [meta["freezelist"]]})]
+
+    def private_wallet_call(self, plan: "Plan", *, receipt: "Receipt | None" = None) -> dict[str, Any]:
+        """Build a wallet adapter request with derived inputs. Never includes plaintext records or a nonce."""
+        from . import _private_hyperlane as private
+        from .lifecycle import _check_receipt, _require_unpaused, resolve_route
+        route = resolve_route(self._bridge.registry, plan).route
+        grants = self.private_grants(plan)
+        freezelist = grants[-1]["argConstraints"]["freezelistProgram"][0]
+        proof_args: dict[str, Any] = {"freezelistProgram": {"type": "string", "value": freezelist}}
+        proof = dict(type="derived", algorithm=grants[-1]["algorithm"], args=proof_args)
+        inputs: list[Any]
+        if plan.private_transfer:
+            private.validate_plan(self._bridge.registry, route, plan, require_quoted=True)
+            _require_unpaused(self._bridge, route)
+            private.recheck(self._bridge, route, plan)
+            token = dict(type="record", program=route.meta_str("aleoPrivateTransferTokenProgram"), recordname="Token",
+                         filters={"amount": {"gte": f"{plan.amount_atomic}u128"}})
+            credits = dict(type="record", program="credits.aleo", recordname="credits",
+                           filters={"microcredits": {"gte": f"{plan.dispatch_microcredits}u64"}})
+            inputs = [token, credits, *private.public_inputs(self._bridge, plan, route), proof, f"{plan.private_fee_bps}u16"]
+        else:
+            if not receipt or receipt.status != Status.DESTINATION_ACTION_REQUIRED:
+                raise ConfigurationError("Wait for a funded private Hyperlane claim")
+            _check_receipt(plan, receipt)
+            if receipt.destination_tx_id or receipt.protocol_state.get("preparedDestinationTransaction"):
+                raise ConfigurationError("Recover the saved transaction before requesting another claim")
+            _require_unpaused(self._bridge, route, sides=("destination",))
+            private._deployment(self._bridge, route, deposit=True)
+            fresh = private.claim_status(self._bridge, plan, route, receipt)
+            if fresh.status != Status.DESTINATION_ACTION_REQUIRED:
+                raise ConfigurationError("The private claim is no longer funded")
+            amount = parse_decimal_amount(plan.amount, self._bridge.registry.asset(plan.destination_asset_id).decimals)
+            amount = min(amount, int(fresh.protocol_state["remainingClaimableAtomic"]))
+            address = {"type": "address", "value": plan.recipient}
+            proof_args["address"] = address
+            secret = dict(type="derived", algorithm=grants[0]["algorithm"],
+                          args={"commitment": {"type": "string", "value": plan.commitment_hex}, "recipient": address})
+            inputs = [private._key(plan), f"{amount}u128", plan.recipient, secret, proof]
+        return dict(program=grants[0]["program"], function=grants[0]["function"], inputs=inputs)
 
     # ── transfer_remote ──
     def build_transfer_remote_inputs(self, route: Route, *, recipient: str, amount_atomic: int,
